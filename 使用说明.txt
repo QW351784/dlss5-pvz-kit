@@ -1,0 +1,51 @@
+DLSS 5 给植物大战僵尸改版——多显卡试验包
+==========================================
+
+说明：官方 DLSS 5 只支持 RTX 50；本包用社区方案让其他显卡尝试。
+- NVIDIA RTX 50：官方支持，使用同包里的 310.9.16 运行库即可。
+- NVIDIA RTX 20 / 30 / 40：使用修补版 310.9.16 运行库（取自 DLSS Unlocked v0.10.15，
+  该项目的 nvngx_dlssnr.dll 与 RHI 310.9.16 一致，按它的说明可解锁 20/30/40 系的神经渲染）。
+- AMD Radeon RX 9000 / 7000（RX 6000 试验）：用 amd\AMDNR-Launcher-0.3.5.144.exe，
+  这是另一套独立方案，不支持走 NVIDIA 的 Feeder 安装脚本。
+- Intel Arc 不在本包 DLSS5-Feeder 的支持范围内。
+
+包里有什么
+----------
+- Install-DLSS5Feeder.ps1：DLSS5-Feeder v2.0.0 官方安装脚本
+- local_files\：离线组件（ReShade 6.8 Add-on、DLSS5-Feeder v2.0.0、OptiScaler DLSS-NR
+  v0.8.93、nvngx_dlssnr.dll 310.9.16（RTX 20/30/40 修补用）、nvngx_dlss.dll 310.9.1、
+  dgVoodoo2 2.87.8、ReShade 头文件）
+- amd\：AMDNR-Launcher-0.3.5.144.exe 与校验文件（AMD 显卡独立方案）
+
+NVIDIA 显卡怎么用
+-----------------
+1. 备份游戏目录和存档。
+2. 先拿【融合版】试（Unity 64 位，Direct3D 11 路径最干净）；其次试【杂交版重制版】（Godot）。
+   把该版本真正的主程序 exe 拖到
+   “一键安装-DLSS5到植物大战僵尸改版.bat” 上。
+3. 按提示走；需要管理员权限时点允许。脚本若询问是否给游戏目录加 Defender 排除项，
+   只有你接受风险才同意（报毒通常是注入器的误报）。
+4. 进游戏按 Alt+C 打开 DLSS 5 Feeder 菜单，把神经渲染打开。看游戏目录下的
+   dlss5-feed.log / ReShade.log，正常会看到 feature 18 创建并 evaluation succeeded。
+5. 如果画面没变化或日志报没有可用深度缓冲：这款 2D 改版没给 ReShade 可用的深度缓冲，
+   基本就是吃不到 DLSS 5；换下一款版本试。
+   - 原版、杂交经典版、新指导版是 32 位老框架，会走 dgVoodoo2 + 32 位 helper 路线，成功率更低。
+   - 杂交版重制版是 Godot，Vulkan 路径按脚本提示给 ReShade 注册 Vulkan 层。
+
+AMD 显卡怎么用
+--------------
+1. 运行 amd\AMDNR-Launcher-0.3.5.144.exe，界面有简体中文。
+2. 要求 Windows 11、AMD Adrenalin 26.9.1 或更新；RX 9000 / RX 7000 是主力，RX 6000 需要
+   HIP SDK 7.2，且部分功能不可用。
+3. 在启动器里扫描或手动添加游戏主程序 exe，选 AMDNR 运行时安装。
+   它主要面向带 FSR / DLSS / XeSS 的 DX12 游戏；RX 9000 的“PLAY ANYWHERE”可尝试
+   原本不带这些超分接口的游戏，但植物大战僵尸这类 2D 老改版不保证能识别。
+4. 进游戏按 End 呼出叠加层，再开神经渲染。AMD 这边不是 DLSS5-Feeder，不要两套混装。
+
+重要限制
+--------
+- DLSS5-Feeder 只做原生分辨率 DLAA 神经重绘，不是 DLSS 超分，不会提高帧率，反而更吃显卡。
+- 想要的“画面超分”得另外用 Lossless Scaling（Anime4K）或 Magpie（免费）来放大 2D 画面。
+- 20/30/40 系与 AMD 都是社区非官方支持；可能崩溃、黑屏、糊字、残影。只在自己单机改版上测试，
+  别用于联机或带反作弊的游戏。
+- 若失败想恢复：删掉安装脚本在游戏目录写入的 ReShade/OptiScaler 相关文件，再还原备份。
