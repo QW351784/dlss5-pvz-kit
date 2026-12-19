@@ -11,6 +11,17 @@
 - `nvngx_dlss.dll` 310.9.1
 - dgVoodoo2 2.87.8（32 位 / D3D9 改版路线）
 - AMD 显卡独立方案：`AMDNR-Launcher-0.3.5.144.exe`（RX 9000 / 7000，RX 6000 试验）
+- Magpie v0.13.0 便携版（免费 2D 画面放大）
+- 低负载自动预设：`Passes=1`、`WorkingScale=0.67`、`work_resolution=100`
+- 功能开关与低负载说明：`功能开关与低负载说明.txt`
+
+## 功能开关与调节
+
+- **DLSS 5 神经渲染**：游戏内按 `Alt+C` 打开 Feeder 菜单开关；`dlss5-feed.cfg` 里 `enabled=1/0` 也能硬关。
+- **AI 超分 / 放大**：`Insert` 打开 OptiScaler 菜单选后端；2D 画面更推荐随包 Magpie（`Win+Shift+A` 开关，卡通/2D 选 Anime4K）。Lossless Scaling 为付费工具，本包不含。
+- **AI 插帧**：AMD 用 AMDNR（按 `End` 呼出叠加层，Frame Generation 2x~6x）；NVIDIA 要 OptiScaler/游戏后端支持 DLSS-G 或 MFG 才可用，不保证植物大战僵尸能用；通用方案是自备 Lossless Scaling 开 LSFG。
+- **低负载配方**：`OptiScaler.ini` 的 `[DlssNr]` 设 `Passes=1`、`WorkingScale=0.67`（模型耗时约 45%）；`dlss5-feed.cfg` 保持 `work_resolution=100`、`work_upscale=0`。更省可把 `WorkingScale` 降到 0.50，画面会软。
+- **全部一起开**：建议只叠“DLSS 5 + 超分”或“DLSS 5 + 2x 插帧”，帧率锁 60；别在 RTX 4060 笔记本上三项全拉满。
 
 ## 使用方法
 
@@ -36,5 +47,5 @@
 ## 校验
 
 ```text
-0225a2b368430dc585962639d1d6368b44bc06e15df938dd68bff896dbeaaade  DLSS5_植物大战僵尸改版_多显卡试验包.zip
+c34e07c21d3cf2455923594215b96a326d9d43d183be2ecf553d23a29108ed73  DLSS5_植物大战僵尸改版_多显卡试验包.zip
 ```

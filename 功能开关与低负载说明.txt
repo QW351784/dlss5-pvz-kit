@@ -1,0 +1,52 @@
+DLSS 5 植物大战僵尸改版工具：功能开关 / 调节 / 低负载说明
+=========================================================
+
+一、各功能在哪里开关
+--------------------
+1) DLSS 5 神经渲染（Feeder 路线）
+   - 游戏内按 Alt+C 打开 DLSS 5 Feeder 菜单。
+   - Look / neural rendering：开 / 关。
+   - Passes：建议 1（2、3 基本翻倍/三倍耗时）。
+   - Work resolution：原生 100 最好；低负载不要动它，改 OptiScaler 的 WorkingScale。
+   - 想彻底关掉：dlss5-feed.cfg 里 enabled=0（重新开改回 1）。
+
+2) AI 超分 / 放大
+   - 游戏内按 Insert 打开 OptiScaler 菜单：Upscalers 里可选 DLSS / FSR / XeSS（取决于游戏路径）。
+   - 但本包 Feeder 走的是 1:1 合成 DLAA；Feeder 本身不做真 DLSS 超分。
+   - 2D 画面建议直接开本包 tools\Magpie\Magpie.exe：
+     选中游戏窗口，按 Win+Shift+A 开关放大；默认风或 2D 卡通选 Anime4K 类算法。
+   - 装了 Lossless Scaling（Steam 付费，本包不含）的话，可用它做 LS1/Anime4K 缩放。
+
+3) AI 插帧
+   - AMD 显卡：AMDNR Launcher（amd\）按 End 呼出叠加层，里面有 Frame Generation（Neural Apex，2x~6x）。
+   - NVIDIA：OptiScaler（Insert）的 Frame Generation / MFG 仅在游戏本身带 DLSS-G 或后端支持时可用；
+     植物大战僵尸这类 2D 改版不保证能用。
+   - 通用做法：买 Lossless Scaling 开 LSFG 3，任何窗口游戏都能插帧；本包没带它。
+   - 插帧会增加延迟，先开 2x；卡顿/操作发飘就关掉。
+
+4) 全部一起开（推荐顺序）
+   - 先 Alt+C 开 DLSS 5 神经渲染（1 pass）。
+   - 要超分：开 Magpie 用 Win+Shift+A，或 OptiScaler 里选支持的超分后端。
+   - 要插帧：AMD 在 End 面板开；NVIDIA 看 OptiScaler 是否支持，否则用 Lossless Scaling LSFG。
+   - 全部挤在 RTX 4060 笔记本上会明显吃力；建议最多“DLSS 5 + 超分”或“DLSS 5 + 2x 插帧”，
+     不要三个同时拉满，并把游戏帧率锁 60。
+
+二、3060 / 4060 这类显卡的低负载配方
+------------------------------------
+本包一键安装脚本在安装完成后已自动写入：
+- OptiScaler.ini [DlssNr] Enabled=true / Passes=1 / WorkingScale=0.67
+  （模型按 67% 分辨率干活，耗时约降到 45%，画面仍由原生帧提供）
+- dlss5-feed.cfg enabled=1 / work_resolution=100 / work_upscale=0
+  （别在 Feeder 再缩一次整帧，保持清晰）
+
+想更省：把 WorkingScale 改成 0.50（约 25% 耗时），但细节会变软。
+想更清晰：WorkingScale 改回 0.85 或 1.0，代价大幅上升，4060 笔记本会风扇起飞。
+改完文件需要重启游戏；Alt+C 菜单里也能现场调。
+
+三、验证与排障
+--------------
+- 看游戏目录 dlss5-feed.log / ReShade.log：出现 feature 18、evaluation succeeded 才算生效。
+- 日志报没有可用深度缓冲：该 2D 改版不支持 Feeder，别继续折腾，换版本或改用 Magpie。
+- 闪退/黑屏：先把 dlss5-feed.cfg enabled=0 或删掉游戏目录里本包写入的 ReShade/OptiScaler 文件，
+  再恢复备份。
+- 本包是社区试验方案，非 NVIDIA / AMD 官方支持；仅用于单机改版。
