@@ -39,8 +39,9 @@ DLSS 5 植物大战僵尸改版工具：功能开关 / 调节 / 低负载说明
   SpatialCompression=true / SpatialCenterX=80 / SpatialCenterY=80 / SpatialWorkX=90 / SpatialWorkY=90
   Transfer=1 / FinishedPicture=false / DeferredDLSS=false / ResidualAcrossRR=false
   （模型内部按 45% 分辨率跑，再对四周约 20% 区域做外围压缩；模型像素工作量约为满配的 16%）
-- dlss5-feed.cfg enabled=1 / mode=2 / work_resolution=100 / work_upscale=0
-  （Feeder 不缩整帧，画面仍由原生帧提供；只在神经模型内部降分辨率）
+- dlss5-feed.cfg enabled=1 / mode=2 / work_resolution=100 / work_upscale=1 / work_sharpness=0.35 / preset=5
+  （Feeder 不缩整帧，100% 时 work_upscale=1 只跑 RCAS 轻量锐化；preset=5 是 2D 文字/HUD 最清晰的 DLSS 预设：
+    官方实测 2D 静态 14px 文本锐度从 0.84 提到 0.99，滚动文字误差从 1.6 降到 0.32）
 
 四档预设（安装目录里有“切换DLSS5负载预设.bat”，也可以手动改 OptiScaler.ini）：
 - 画质优先：WorkingScale=0.67，SpatialCompression=false（约 45%）
@@ -53,6 +54,16 @@ DLSS 5 植物大战僵尸改版工具：功能开关 / 调节 / 低负载说明
 - 菜单/暂停界面按 Alt+C 关掉神经渲染；不玩的时候别把 DLSS 5 开着挂机。
 - 不要同时叠“超分 + 插帧 + DLSS 5”三件套；4060 笔记本建议最多两件。
 - 改完文件必须重启游戏；Alt+C 菜单里也能现场开关和调。
+
+
+二点五、开启后想让效果更好
+--------------------------
+- Feeder 菜单 Alt+C 的 Look 区可调 preset / style / intensity；本包已把 preset 固定为 5（2D/HUD 最佳）。
+- 还嫌软：把 work_sharpness 从 0.35 提到 0.5（0~1，越高越锐但可能出白边）。
+- 想更接近原画：OptiScaler.ini 的 [DlssNr] 设 Style=1（natural），或把 Intensity 从 1.0 降到 0.85。
+- 静止 UI/文字轻微闪烁：dlss5-feed.cfg 加 hold_strength=0.5（0=关，0.9=更稳但变化慢；实验项）。
+- 画面边缘物体经过时闪烁：把 SpatialCompression=false，或改用“均衡”预设；这是外围压缩的代价。
+- 这些效果调整不额外增加模型层数；主要成本仍由 WorkingScale 决定。
 
 三、验证与排障
 --------------

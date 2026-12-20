@@ -15,13 +15,15 @@
 - 低负载自动预设：`Passes=1`、`WorkingScale=0.45` + 外围压缩（约 16% 模型像素工作量）、`work_resolution=100`
 - 四档预设切换：`切换DLSS5负载预设.bat`（画质 0.67 / 均衡 0.50 / 低负载 0.45+压缩 / 极致 0.40+压缩）
 - 功能开关与低负载说明：`功能开关与低负载说明.txt`
+- 开启效果优化：Feeder `preset=5`（2D/HUD 最佳预设）+ `work_upscale=1` 轻量 RCAS 锐化 `work_sharpness=0.35`
 
 ## 功能开关与调节
 
 - **DLSS 5 神经渲染**：游戏内按 `Alt+C` 打开 Feeder 菜单开关；`dlss5-feed.cfg` 里 `enabled=1/0` 也能硬关。
 - **AI 超分 / 放大**：`Insert` 打开 OptiScaler 菜单选后端；2D 画面更推荐随包 Magpie（`Win+Shift+A` 开关，卡通/2D 选 Anime4K）。Lossless Scaling 为付费工具，本包不含。
 - **AI 插帧**：AMD 用 AMDNR（按 `End` 呼出叠加层，Frame Generation 2x~6x）；NVIDIA 要 OptiScaler/游戏后端支持 DLSS-G 或 MFG 才可用，不保证植物大战僵尸能用；通用方案是自备 Lossless Scaling 开 LSFG。
-- **低负载配方**：`OptiScaler.ini` 的 `[DlssNr]` 默认 `Passes=1`、`WorkingScale=0.45`、`SpatialCompression=true`（80/90 布局）、`Transfer=1`、`FinishedPicture=false`、`DeferredDLSS=false`、`ResidualAcrossRR=false`；模型像素工作量约满配的 16%。`dlss5-feed.cfg` 保持 `work_resolution=100`、`work_upscale=0`。
+- **低负载配方**：`OptiScaler.ini` 的 `[DlssNr]` 默认 `Passes=1`、`WorkingScale=0.45`、`SpatialCompression=true`（80/90 布局）、`Transfer=1`、`FinishedPicture=false`、`DeferredDLSS=false`、`ResidualAcrossRR=false`；模型像素工作量约满配的 16%。`dlss5-feed.cfg` 保持 `work_resolution=100`、`work_upscale=1`、`work_sharpness=0.35`、`preset=5`。
+- **开启效果优化**：`preset=5` 是 2D/HUD 最佳 DLSS 预设（Feeder README 实测静态 14px 文字锐度 0.84→0.99，滚动文字误差 1.6→0.32）；`work_upscale=1` 在 100% 工作分辨率时只跑 RCAS 锐化；还嫌软把 `work_sharpness` 提到 0.5，想更自然在 OptiScaler 设 `Style=1`/`Intensity=0.9`；静止 UI 轻闪可加 `hold_strength=0.5`。
 - **四档预设**：`切换DLSS5负载预设.bat` 选 1 画质（0.67，约 45%）、2 均衡（0.50，约 25%）、3 低负载（0.45+压缩，约 16%，默认）、4 极致低负载（0.40+压缩，约 13%）。
 - **全部一起开**：建议只叠“DLSS 5 + 超分”或“DLSS 5 + 2x 插帧”，帧率锁 60；别在 RTX 4060 笔记本上三项全拉满。
 
@@ -49,5 +51,5 @@
 ## 校验
 
 ```text
-e5c4e06e5c7cd2c4d8152182f376ce1ddbc30df7b7b3757991a157829379ffcb  DLSS5_PvZ_MultiGPU_Kit_v1.2.0.zip
+29d06091efe3e5c8f56e34ec83c7dfc6279fe4c9e9fd3a8e405298be842f3f49  DLSS5_PvZ_MultiGPU_Kit_v1.3.0.zip
 ```
