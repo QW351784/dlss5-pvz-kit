@@ -23,7 +23,7 @@
 
 - **DLSS 5 神经渲染**：游戏内按 `Alt+C` 打开 Feeder 菜单开关；`dlss5-feed.cfg` 里 `enabled=1/0` 也能硬关。
 - **AI 超分 / 放大**：`Insert` 打开 OptiScaler 菜单选后端；2D 画面更推荐随包 Magpie（`Win+Shift+A` 开关，卡通/2D 选 Anime4K）。Lossless Scaling 为付费工具，本包不含。
-- **AI 插帧**：AMD 用 AMDNR（按 `End` 呼出叠加层，Frame Generation 2x~6x）；NVIDIA 要 OptiScaler/游戏后端支持 DLSS-G 或 MFG 才可用，不保证植物大战僵尸能用；通用方案是自备 Lossless Scaling 开 LSFG。
+- **AI 插帧**：RTX 40/50 推荐新版多帧生成（DLSSFG 2x/3x/4x，见 v2.6.0-beta，`多帧生成-Magpie`）；Smooth Motion 仍保留作 2x 方案；AMD 用 AMDNR（按 `End` 呼出叠加层，Frame Generation 2x~6x）；通用付费方案是自备 Lossless Scaling 开 LSFG。两种 NVIDIA 插帧不要同时开。
 - **低负载配方**：`OptiScaler.ini` 的 `[DlssNr]` 默认 `Passes=1`、`WorkingScale=0.45`、`SpatialCompression=true`（80/90 布局）、`Transfer=1`、`FinishedPicture=false`、`DeferredDLSS=false`、`ResidualAcrossRR=false`；模型像素工作量约满配的 16%。`dlss5-feed.cfg` 保持 `work_resolution=100`、`work_upscale=1`、`work_sharpness=0.35`、`preset=5`。
 - **开启效果优化**：默认启用 `DLSS5_Feed_Restore`（ReShadePreset.ini 中排在 `DLSS5_Feed` 后），恢复文字/HUD 细节并消除 30fps@60Hz 抖动；`preset=5` 是 2D/HUD 最佳 DLSS 预设（Feeder README 实测静态 14px 文字锐度 0.84→0.99，滚动文字误差 1.6→0.32）；`work_upscale=1` 在 100% 工作分辨率时只跑 RCAS 锐化；还嫌软把 `work_sharpness` 提到 0.5，想更自然在 OptiScaler 设 `Style=1`/`Intensity=0.9`；静止 UI 轻闪可加 `hold_strength=0.5`。
 - **五档预设**：`切换DLSS5负载预设.bat` 选 1 画质（0.67，约 45%）、2 均衡（0.50，约 25%）、3 低负载（0.45+压缩，约 16%，默认）、4 极致低负载（0.40+压缩，约 13%）、5 稳定优先（0.50 无压缩 + hold 0.5 + Style 1/Intensity 0.9 + 锐化 0.40，约 25%，少闪烁）。
@@ -109,3 +109,12 @@
 - 驱动要求：RTX 40 系 >= 581.08，RTX 50 系 >= 571.86；Vulkan 改版需关闭 Smooth Motion；
 - 支持/失败时自动给出 NVIDIA App 手动兜底步骤；v2.4 引擎桥接二进制与效果优化全部保留。
 - 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.5.0-beta.zip`。
+
+
+## v2.6.0-beta 引擎桥接 + 真·DLSS 多帧生成（DLSSFG 2x/3x/4x）
+- 新增 `engine_bridge/package/多帧生成-Magpie/`：一键脚本从 Magpie 官方 Release 下载并校验 Magpie Experimental v0.7.1（SHA256 `a043ab5af2629f0f87e7dcf69492789b2af63a4f4881b70f1ea5ad634e6a306c`），解压到 `%LOCALAPPDATA%\DLSS5PvZKit\MagpieExperimental`，不改游戏目录/驱动；
+- 内置 `DLSSFG\DLSS_FrameGeneration`（dlssg_sm86 兼容运行库，NVIDIA DLSSG 310.9.16，RTX 40 SM 8.9 走 NewerPtx 路由，最高 4x = 生成 3 张中间帧），补上 3x/4x 真多帧，不再局限于 Smooth Motion 2x；
+- 13 个导入式预设：DLSSFG 2x/3x/4x 覆盖 120/144/165/180/240Hz 屏（如 144Hz：3x 基础48 / 4x 基础36；240Hz：4x 基础60 → 240），另带 XeSSFG 3x/4x 备选；
+- 游戏内 ReShade + DLSS5_Feed/Restore + 引擎桥接不变；Magpie 外部捕获游戏窗口 → DLSSFG 多帧 → 全屏输出；与 Smooth Motion 互斥（先运行关闭 bat）；
+- 局限：RTX 40 最高 4x，官方 DLSS 5 的 6x 仍为 RTX 50 独占且要求游戏接入 Streamline；HUD/快速运动可能有轻微重影，4060 8GB 建议先 3x；
+- 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.6.0-beta.zip`、`PvZ_DLSS5_MFG_预设合集.json`。

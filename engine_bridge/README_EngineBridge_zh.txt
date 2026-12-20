@@ -1,7 +1,28 @@
-DLSS5 引擎桥接 + AI 插帧优化版 v2.5.0-beta（融合版 4.2 / Unity 2022.3.62 IL2CPP 64 位）
+DLSS5 引擎桥接 + DLSS 多帧生成（3x/4x）v2.6.0-beta（融合版 4.2 / Unity 2022.3.62 IL2CPP 64 位）
 ================================================================================
 
-这版新增：NVIDIA Smooth Motion AI 插帧（2x，驱动级）
+这版新增：真·DLSS 多帧生成（DLSSFG 2x/3x/4x，不再是只能 2x 的 Smooth Motion）
+-------------------------------------------------------------------------------
+1) 入口：双击 “多帧生成-Magpie\安装多帧生成-DLSS5-MFG.bat”。
+   脚本从 Magpie 官方 GitHub Release 下载 Magpie Experimental v0.7.1（社区维护，内置
+   DLSSFG / DLSSNR 等原生效果），校验 SHA256 后解压到
+   %LOCALAPPDATA%\DLSS5PvZKit\MagpieExperimental，不改游戏目录。
+2) 为什么这能多帧：Magpie Experimental 内置 DLSSFG\DLSS_FrameGeneration，自带
+   dlssg_sm86 兼容运行库（NVIDIA DLSSG 310.9.16 模型）；RTX 40 系（SM 8.9）走 NewerPtx
+   路由，最高生成 3 张中间帧 = 4x；RTX 50 系原生支持。外部捕获游戏窗口后补帧，
+   不要求游戏接入 DLSS / Streamline，所以融合版 4.2 也能用。
+3) 三种倍率：合集带 13 个预设：DLSSFG 2x/3x/4x（按 120/144/165/180/240Hz 分基础帧率）
+   + XeSSFG 3x/4x 备选。例：144Hz 选 3x 基础48（48 -> 144）或 4x 基础36（36 -> 144）；
+   165Hz 选 3x 基础55 / 4x 基础41；240Hz 选 4x 基础60（60 -> 240）。
+4) 真多帧 vs Smooth Motion：Smooth Motion 是驱动级 2x，保留用于 120Hz 或不想开外部捕获；
+   两者不要同时开。用多帧前先关游戏，运行 “关闭插帧-NVIDIA-SmoothMotion.bat”。
+5) 和现有链路的关系：游戏内 ReShade + DLSS5_Feed/Restore + 引擎桥接照旧；Magpie 只负责
+   捕获窗口 -> DLSSFG 多帧 -> 全屏输出。不要同一组里再叠第二个补帧或 DLSSNR。
+6) 详细步骤、预设表、故障排查：看 “多帧生成-Magpie\README_多帧生成_zh.txt”。
+   导入方法：Magpie 左侧“效果组”页 -> 顶部“导入” -> 选安装目录 presets 下的
+   PvZ_DLSS5_MFG_预设合集.json；主页选 PlantsVsZombiesRH.exe 窗口，游戏用无边框窗口。
+
+v2.5 已有：NVIDIA Smooth Motion AI 插帧（2x，驱动级）
 --------------------------------------------------
 1) 怎么插帧：用 NVIDIA 驱动自带的 AI 模型，在最终交换链的每两帧之间推断出 1 帧（2x），
    不改游戏文件、不改 jar/exe，和引擎桥接 / DLSS5_Feed / Restore 叠加使用。
@@ -85,8 +106,17 @@ UseSpriteAlphaMask：默认 true；贴图不可读时自动退回四边形。
 MaskUiLayer：默认 true；HUD 偏置当前帧并交给 Restore 保细节。
 MotionScale：默认 1.0，仅调试用。
 
-文件清单（v2.5 新增）
+文件清单（v2.6 新增）
 ---------------------
+多帧生成-Magpie\安装多帧生成-DLSS5-MFG.bat   一键下载/校验/安装 Magpie Experimental + 复制预设
+多帧生成-Magpie\启动Magpie多帧生成.bat       已安装后一键启动
+多帧生成-Magpie\卸载多帧生成-Magpie.bat      删除下载的 Magpie Experimental（不改游戏/驱动）
+多帧生成-Magpie\Install-MultiFrame.ps1、Uninstall-MultiFrame.ps1   脚本本体
+多帧生成-Magpie\PvZ_DLSS5_MFG_预设合集.json  13 个 DLSSFG/XeSSFG 2x-4x 预设
+多帧生成-Magpie\README_多帧生成_zh.txt       用法/预设表/排障/来源许可
+
+文件清单（v2.5）
+----------------
 开启插帧-NVIDIA-SmoothMotion.bat    一键开启 Smooth Motion 2x AI 插帧
 关闭插帧-NVIDIA-SmoothMotion.bat    一键关闭
 检查插帧状态.bat                    查看显卡/驱动/开关/调试条状态
@@ -100,10 +130,15 @@ files\npi\                          NVIDIA Profile Inspector v3.0.2.1（MIT，�
 - 只处理 SpriteRenderer + 特效包围盒；Spine 网格、自定义 Shader 网格没有真实矢量，会按动态未知区偏置当前帧。
 - 深度是 2D 画家排序层级，不是硬件 Z-buffer；同 sortingOrder 内的细微遮挡仍靠光流/历史验证。
 - 相机背景矢量是 2D 平移近似；大幅旋转/透视相机变化会有偏差。
-- Smooth Motion 是驱动级 2x 插帧（与 DLSS 5 的多帧生成不是同一个 API），但走 NVIDIA AI 模型、不改游戏、免费；
-  仅 RTX 40/50 系 + 新版驱动可用。
+- Smooth Motion 是驱动级 2x 插帧；DLSSFG 是真多帧（2x-4x），两者不要同时开。RTX 40 系最高 4x
+  （每两帧补 3 帧）；官方 DLSS 5 的 6x 多帧是 RTX 50 独占且要求游戏接入 Streamline，2D 改版不满足。
+- 多帧靠 Magpie Experimental 外部捕获窗口实现，游戏需要无边框窗口；HUD/快速运动边缘可能有轻微重影，
+  输入采样仍按基础帧率（例如 4x-144 基础 36）。4060 8GB 建议先 3x，4x 更适合 240Hz 屏/有余量时。
 - 仍只适配融合版 4.2；其他改版需各自接引擎数据源。
-- 不是 NVIDIA 官方 DLSS 5 SDK，不含官方模型权重；目标是消除明显拖影/边缘糊/HUD 烂并补上接近官方的 2x 流畅度。
+- 不是 NVIDIA 官方 DLSS 5 SDK，不含官方模型权重；目标是消除明显拖影/边缘糊/HUD 烂并补上接近官方的
+  多帧流畅度（RTX 40 在 4x 以内的最佳社区路线）。
+- 本包在云主机上制作并做源码/配置/脚本校验，未在真机 RTX 4060 上做画面验收；若 DLSSFG 初始化失败，
+  先换合集里的 XeSSFG 3x/4x 预设，并把 Magpie 主页诊断/日志发给豆包。
 
 问题反馈
 --------
