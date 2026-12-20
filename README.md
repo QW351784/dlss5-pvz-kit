@@ -62,3 +62,12 @@
 - 前置：先装 v1.5.0 主包；再拖入融合版 4.2 运行引擎桥接安装 bat。
 - 仅适配融合版 4.2（Unity 2022.3.62f1c1）；其他改版后续单独做。
 - 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.0.0-alpha.zip`（41MB）；SHA256 `7c6e020dec5b3f13d046a312f54fde32700ef04a66244025d7a3d3cfaf90ccc3`。
+
+
+## v2.1.0-beta 引擎桥接优化（融合版 4.2）
+- 精灵贴图 alpha 剪影遮罩（4x 下采样缓存）+ 默认 1:1 引导图；
+- 旋转/缩放/翻转为逐像素真运动矢量，相机平移背景矢量；
+- sortingLayer+sortingOrder+Z 层级深度（UI 不压扁世界深度），UI 识别扩展 layer 5 / UI 排序层 / Canvas；
+- 粒子/拖尾/线渲染器区域标记动态未知 -> 当前帧偏置 + 硬件深度回退，消除 0 矢量拖影；
+- shader provider 6 可信度分流（A=1 世界真数据；A=0.5 HUD；A=0 动态），Restore 保留。
+- 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.1.0-beta.zip`。

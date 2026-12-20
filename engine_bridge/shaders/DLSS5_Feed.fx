@@ -968,7 +968,12 @@ float2 ProviderMV(float2 uv)
 #if DLSS5_MV_BUILTIN
     return tex2Dlod(sDLSS5_ProviderMV, c).xy * BUFFER_PIXEL_SIZE;
 #elif DLSS5_MV_ENGINE
-    return tex2Dlod(sEngineGuide, c).xy * BUFFER_PIXEL_SIZE;
+    {
+        const float4 eg = tex2Dlod(sEngineGuide, c);
+        // A >= 0.75: engine ground truth (world sprites + static background). UI (0.5) and
+        // unknown/dynamic effects (0.0) return zero vector and are masked to current colour.
+        return eg.a >= 0.75 ? eg.xy * BUFFER_PIXEL_SIZE : float2(0.0, 0.0);
+    }
 #elif DLSS5_MV_LOWRES
     return MV_LOWRES_FILTER == 0 ? tex2Dlod(sDLSS5_ProviderMV, c).xy : tex2Dlod(sDLSS5_ProviderMVPoint, c).xy;
 #else
@@ -1029,12 +1034,8 @@ float2 ProviderSurfaceMV(float2 uv)
 // Without a depth buffer worth the name (a capture, a game ReShade cannot read depth from) the
 // three parallax terms are switched off and the model is what a camera that only turns and
 // zooms does to a picture.
-float RawDepth(float2 uv)
+float RawDepthHW(float2 uv)
 {
-#if DLSS5_MV_ENGINE
-    // Engine-supplied reverse-Z layer depth (near=1, far=0): matches ReShade's default depth-reversed flag.
-    return tex2Dlod(sEngineGuide, float4(uv, 0.0, 0.0)).b;
-#else
     // Raw hardware depth, exactly as the game wrote it -- the same orientation/offset
     // corrections ReShade.fxh applies in GetLinearizedDepth(), minus the linearisation
     // (DLSS must receive the raw values; the add-on tells it whether the range is reversed).
@@ -1055,6 +1056,17 @@ float RawDepth(float2 uv)
     t.y += RESHADE_DEPTH_INPUT_Y_OFFSET / 2.000000001;
 #endif
     return tex2Dlod(ReShade::DepthBuffer, float4(t, 0.0, 0.0)).x;
+}
+
+float RawDepth(float2 uv)
+{
+#if DLSS5_MV_ENGINE
+    // Engine-supplied reverse-Z layer depth (near=1, far=0) for trusted/UI layers; unknown
+    // (alpha < 0.25) and dynamic-effect pixels fall back to raw hardware depth.
+    const float4 eg = tex2Dlod(sEngineGuide, float4(uv, 0.0, 0.0));
+    return eg.a >= 0.25 ? eg.b : RawDepthHW(uv);
+#else
+    return RawDepthHW(uv);
 #endif
 }
 
@@ -3278,10 +3290,13 @@ void PS_MotionVectors(float4 vpos : SV_Position, float2 uv : TEXCOORD,
 
 #if DLSS5_MV_ENGINE
     {
-        // Engine ground truth: skip optical-flow validation/refinement entirely.
+        // Engine ground truth: skip optical-flow validation/refinement on trusted world pixels.
+        // A=1 world (true MV + layer depth); A=0.5 HUD -> zero MV, full bias-current-colour;
+        // A=0 dynamic/unknown (particles, trails) -> zero MV, full bias-current-colour, HW depth.
         const float4 eg = tex2Dlod(sEngineGuide, float4(uv, 0.0, 0.0));
-        mv = eg.xy * BUFFER_PIXEL_SIZE;       // RG = pixel delta (prev - cur) -> delta UV
-        distrust = 1.0 - saturate(eg.a);      // A = trust; HUD/unknown biases DLSS to current frame
+        const bool trusted = eg.a >= 0.75;
+        mv = trusted ? eg.xy * BUFFER_PIXEL_SIZE : float2(0.0, 0.0);
+        distrust = trusted ? 0.0 : 1.0;
     }
 #else
     if (GEOM_ENABLE && FitIsUsable())
