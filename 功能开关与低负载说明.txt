@@ -18,16 +18,21 @@ DLSS 5 植物大战僵尸改版工具：功能开关 / 调节 / 低负载说明
    - 装了 Lossless Scaling（Steam 付费，本包不含）的话，可用它做 LS1/Anime4K 缩放。
 
 3) AI 插帧
+   - NVIDIA RTX 40 / 50 系首选 NVIDIA Smooth Motion（驱动级 AI 2x 插帧，DX11/DX12 可用）：
+     装引擎桥接 v2.5+ 后，先关游戏，双击包里的“开启插帧-NVIDIA-SmoothMotion.bat”即可自动写入并校验
+     （需要 RTX 40 系驱动 >= 581.08、RTX 50 系 >= 571.86；RTX 4060 笔记本可用）。
+     关闭用“关闭插帧-NVIDIA-SmoothMotion.bat”，检查用“检查插帧状态.bat”，
+     验证用“插帧调试条-显示.bat”（AI 生成的帧上会出现彩条，看完记得关）。
    - AMD 显卡：AMDNR Launcher（amd\）按 End 呼出叠加层，里面有 Frame Generation（Neural Apex，2x~6x）。
-   - NVIDIA：OptiScaler（Insert）的 Frame Generation / MFG 仅在游戏本身带 DLSS-G 或后端支持时可用；
-     植物大战僵尸这类 2D 改版不保证能用。
+   - NVIDIA 其它显卡：OptiScaler（Insert）的 Frame Generation / MFG 仅在游戏本身带 DLSS-G 或后端支持时可用；
+     植物大战僵尸这类 2D 改版不保证能用，建议用 Lossless Scaling LSFG 3。
    - 通用做法：买 Lossless Scaling 开 LSFG 3，任何窗口游戏都能插帧；本包没带它。
    - 插帧会增加延迟，先开 2x；卡顿/操作发飘就关掉。
 
 4) 全部一起开（推荐顺序）
    - 先 Alt+C 开 DLSS 5 神经渲染（1 pass）。
    - 要超分：开 Magpie 用 Win+Shift+A，或 OptiScaler 里选支持的超分后端。
-   - 要插帧：AMD 在 End 面板开；NVIDIA 看 OptiScaler 是否支持，否则用 Lossless Scaling LSFG。
+   - 要插帧：NVIDIA RTX 40/50 系用 Smooth Motion 一键 bat；AMD 在 End 面板开；其它 N 卡试 Lossless Scaling LSFG。
    - 全部挤在 RTX 4060 笔记本上会明显吃力；建议最多“DLSS 5 + 超分”或“DLSS 5 + 2x 插帧”，
      不要三个同时拉满，并把游戏帧率锁 60。
 
@@ -55,9 +60,10 @@ DLSS 5 植物大战僵尸改版工具：功能开关 / 调节 / 低负载说明
 - 游戏帧率锁 60（游戏内或 NVIDIA 控制面板/Max Frame Rate）；帧率越高，每秒跑的神经重绘越多。
 - 菜单/暂停界面按 Alt+C 关掉神经渲染；不玩的时候别把 DLSS 5 开着挂机。
 - 不要同时叠“超分 + 插帧 + DLSS 5”三件套；4060 笔记本建议最多两件。
-- NVIDIA 40 系插帧：在 NVIDIA App / Profile Inspector 给游戏开 Smooth Motion（DX11/DX12 可用，延迟通常低于
-  Lossless Scaling）；Vulkan 游戏（如 Godot 重制版）必须关 Smooth Motion，否则会和 Feeder 冲突。
-  这项是驱动功能，本包无法自动开关；AMD 用 AMDNR 的 Frame Generation。
+- NVIDIA 40/50 系插帧：装引擎桥接 v2.5+，用“开启插帧-NVIDIA-SmoothMotion.bat”开 Smooth Motion
+  （DX11/DX12 可用，延迟通常低于 Lossless Scaling；需 RTX 40 系驱动 >= 581.08 / RTX 50 系 >= 571.86）；
+  Vulkan 游戏（如 Godot 重制版）必须关 Smooth Motion，否则会和 Feeder 冲突。
+  也可在 NVIDIA App -> 图形 -> 程序设置 -> 驱动程序设置里手动开关；AMD 用 AMDNR 的 Frame Generation。
 - 改完文件必须重启游戏；Alt+C 菜单里也能现场开关和调。
 
 

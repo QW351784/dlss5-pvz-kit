@@ -99,3 +99,13 @@
 - 新增配置 UiLayers / MarkDynamicEffects / MarkMovingMeshes；
 - 保留 HUD Restore 标记、动态区硬件深度回退、脏块局部重绘、静止帧零上传。
 - 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.4.0-beta.zip`。
+
+
+## v2.5.0-beta 引擎桥接 + AI 插帧（Smooth Motion 2x）
+- 新增 NVIDIA Smooth Motion 驱动级 AI 2x 插帧一键配置（RTX 40/50 系；融合版 4.2 DX11；不改游戏文件）；
+- 内置 NVIDIA Profile Inspector v3.0.2.1（MIT），自动识别/新建 `PlantsVsZombiesRH.exe` 的驱动配置并回读校验；
+- 新增 `开启插帧-NVIDIA-SmoothMotion.bat`、`关闭插帧-NVIDIA-SmoothMotion.bat`、`检查插帧状态.bat`；
+- 新增 `插帧调试条-显示.bat` / `插帧调试条-关闭.bat`（在 AI 生成帧上画彩条，直观验证插帧生效）；
+- 驱动要求：RTX 40 系 >= 581.08，RTX 50 系 >= 571.86；Vulkan 改版需关闭 Smooth Motion；
+- 支持/失败时自动给出 NVIDIA App 手动兜底步骤；v2.4 引擎桥接二进制与效果优化全部保留。
+- 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.5.0-beta.zip`。
