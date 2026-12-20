@@ -34,13 +34,13 @@ DLSS 5 植物大战僵尸改版工具：功能开关 / 调节 / 低负载说明
 二、3060 / 4060 这类显卡的低负载配方
 ------------------------------------
 本包一键安装脚本在安装完成后已自动写入：
-- OptiScaler.ini [DlssNr] Enabled=true / Passes=1 / WorkingScale=0.67
-  （模型按 67% 分辨率干活，耗时约降到 45%，画面仍由原生帧提供）
+- OptiScaler.ini [DlssNr] Enabled=true / Passes=1 / WorkingScale=0.50
+  （模型按 50% 分辨率干活，耗时约降到 25%，画面仍由原生帧提供）
 - dlss5-feed.cfg enabled=1 / work_resolution=100 / work_upscale=0
   （别在 Feeder 再缩一次整帧，保持清晰）
 
-想更省：把 WorkingScale 改成 0.50（约 25% 耗时），但细节会变软。
-想更清晰：WorkingScale 改回 0.85 或 1.0，代价大幅上升，4060 笔记本会风扇起飞。
+想更省：把 WorkingScale 改成 0.40（约 16% 耗时），但细节会更软；还可以在 OptiScaler 的 [DlssNr] 打开 SpatialCompression=true（再省约 10% GPU 时间，边缘可能轻微闪烁）。
+想更清晰：WorkingScale 改回 0.67（约 45% 成本）或 0.85～1.0，代价大幅上升，4060 笔记本会风扇起飞。
 改完文件需要重启游戏；Alt+C 菜单里也能现场调。
 
 三、验证与排障
