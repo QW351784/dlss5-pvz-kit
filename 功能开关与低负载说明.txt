@@ -63,6 +63,10 @@ DLSS 5 植物大战僵尸改版工具：功能开关 / 调节 / 低负载说明
 
 二点五、开启后想让效果更好
 --------------------------
+- 已默认启用 DLSS5_Feed_Restore（排在 DLSS5_Feed 下面）：把文字/HUD 的原始细节贴回去，静止文字锐度实测
+  0.84→0.99、整像素可达 1.00；同时“Hold repeated frames”可消掉 30fps 游戏在 60Hz 下的 30Hz 抖动。
+  在 ReShade 的 DLSS5_Feed.fx 设置里“Restore”组可调强度/范围；不想要就把 ReShadePreset.ini 里的
+  DLSS5_Feed_Restore@DLSS5_Feed.fx 删掉。
 - Feeder 菜单 Alt+C 的 Look 区可调 preset / style / intensity；本包已把 preset 固定为 5（2D/HUD 最佳）。
 - 还嫌软：把 work_sharpness 从 0.35 提到 0.5（0~1，越高越锐但可能出白边）。
 - 想更接近原画：OptiScaler.ini 的 [DlssNr] 设 Style=1（natural），或把 Intensity 从 1.0 降到 0.85。
