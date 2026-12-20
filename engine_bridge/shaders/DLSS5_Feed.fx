@@ -3297,6 +3297,9 @@ void PS_MotionVectors(float4 vpos : SV_Position, float2 uv : TEXCOORD,
         const bool trusted = eg.a >= 0.75;
         mv = trusted ? eg.xy * BUFFER_PIXEL_SIZE : float2(0.0, 0.0);
         distrust = trusted ? 0.0 : 1.0;
+        // A=0.5 marks HUD: tell Restore to use its dedicated HUD path (input detail kept,
+        // excluded from history validation) instead of treating letters as volatile effect.
+        hud = (eg.a >= 0.25 && eg.a < 0.75) ? 1.0 : 0.0;
     }
 #else
     if (GEOM_ENABLE && FitIsUsable())

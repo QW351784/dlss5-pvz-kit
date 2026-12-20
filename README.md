@@ -71,3 +71,12 @@
 - 粒子/拖尾/线渲染器区域标记动态未知 -> 当前帧偏置 + 硬件深度回退，消除 0 矢量拖影；
 - shader provider 6 可信度分流（A=1 世界真数据；A=0.5 HUD；A=0 动态），Restore 保留。
 - 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.1.0-beta.zip`。
+
+
+## v2.2.0-beta 引擎桥接（性能 + 画质）
+- 引导缓冲 RGBA32F -> RGBA16F（带宽/共享内存减半），协议 version=2、bpp=8；
+- 32x32 脏块局部重绘：静态画面不再全屏重写，无变化帧跳过纹理上传；
+- 常驻精灵常量向量打包 64 位半精度一次写入；
+- HUD alpha=0.5 写入 DLSS5_Hud，Restore 走专门 HUD 细节保护路径；
+- 保留 v2.1 的 alpha 剪影、逐像素旋转缩放矢量、相机背景矢量、层级深度与动态特效安全区。
+- 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.2.0-beta.zip`。
