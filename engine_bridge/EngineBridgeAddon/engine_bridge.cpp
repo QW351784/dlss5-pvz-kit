@@ -1,7 +1,7 @@
 // DLSS5 Engine Bridge addon v2.3: binds compact engine guide textures to DLSS5_Feed.fx:
 //   ENGINE_GUIDE_MV   RG16F (motion vector in screen pixels, prev - cur)
-//   ENGINE_GUIDE_INFO R8    ((depth6 << 2) | state; 0=unknown, 1=HUD, 2=trusted world)
-// 5 bytes/pixel total (RGBA32F=16, RGBA16F=8): guide VRAM at 1080p ~10.4MB, at 4K ~41.5MB.
+//   ENGINE_GUIDE_INFO R16   ((depth14 << 2) | state; 0=unknown, 1=HUD, 2=trusted world)
+// 6 bytes/pixel total; 14-bit layer depth for precise overlap separation.
 #include <windows.h>
 static const GUID g_engine_bridge_null_guid = {};
 #undef __uuidof
@@ -14,7 +14,7 @@ static const GUID g_engine_bridge_null_guid = {};
 namespace {
 constexpr wchar_t kMapName[] = L"Local\\QW351784_DLSS5_EngineGuide_v1";
 constexpr uint32_t kMagic = 0x51454731; // "QEG1"
-constexpr uint32_t kVersion = 3;
+constexpr uint32_t kVersion = 4;
 
 #pragma pack(push, 1)
 struct GuideHeader {
@@ -22,7 +22,7 @@ struct GuideHeader {
     uint32_t version;
     int32_t  width;
     int32_t  height;
-    uint32_t bpp;          // 5 (4 MV + 1 info)
+    uint32_t bpp;          // 6 (4 MV + 2 info)
     uint32_t frame;        // incremented only when guide content changed
     uint32_t producer_pid;
     uint32_t flags;
@@ -65,11 +65,11 @@ bool OpenMap() {
     g_view = static_cast<const uint8_t*>(MapViewOfFile(g_map, FILE_MAP_READ, 0, 0, 0));
     if (!g_view) { CloseHandle(g_map); g_map = nullptr; return false; }
     const auto* h = reinterpret_cast<const GuideHeader*>(g_view);
-    if (h->magic != kMagic || h->version != kVersion || h->bpp != 5) {
-        Log("[engine-bridge] mapping mismatch: magic=%08X v%u bpp=%u (need v3 bpp=5)", h->magic, h->version, h->bpp);
+    if (h->magic != kMagic || h->version != kVersion || h->bpp != 6) {
+        Log("[engine-bridge] mapping mismatch: magic=%08X v%u bpp=%u (need v4 bpp=6)", h->magic, h->version, h->bpp);
         CloseMap(); return false;
     }
-    Log("[engine-bridge] attached to guide mapping %dx%d (v3 RG16F+R8)", h->width, h->height);
+    Log("[engine-bridge] attached to guide mapping %dx%d (v4 RG16F+R16)", h->width, h->height);
     return true;
 }
 
@@ -105,10 +105,10 @@ bool EnsureTex(reshade::api::device* dev, uint32_t w, uint32_t h) {
     if (g_tex_mv.handle && g_tex_info.handle && g_w == w && g_h == h) return true;
     DestroyTex(dev);
     if (!CreateOne(dev, w, h, reshade::api::format::r16g16_float, &g_tex_mv, &g_srv_mv, "MV")) { DestroyTex(dev); return false; }
-    if (!CreateOne(dev, w, h, reshade::api::format::r8_unorm, &g_tex_info, &g_srv_info, "INFO")) { DestroyTex(dev); return false; }
+    if (!CreateOne(dev, w, h, reshade::api::format::r16_unorm, &g_tex_info, &g_srv_info, "INFO")) { DestroyTex(dev); return false; }
     g_w = w; g_h = h;
-    Log("[engine-bridge] guide textures created %ux%u: RG16F (%u KB) + R8 (%u KB), total 5 B/px",
-        w, h, (w * h * 4u) / 1024u, (w * h) / 1024u);
+    Log("[engine-bridge] guide textures created %ux%u: RG16F (%u KB) + R16 (%u KB), total 6 B/px",
+        w, h, (w * h * 4u) / 1024u, (w * h * 2u) / 1024u);
     return true;
 }
 
@@ -128,7 +128,7 @@ void OnBeginEffects(reshade::api::effect_runtime* rt, reshade::api::command_list
         mv.row_pitch = w * 4;
         reshade::api::subresource_data info = {};
         info.data = const_cast<uint8_t*>(g_view + sizeof(GuideHeader) + n * 4);
-        info.row_pitch = w;
+        info.row_pitch = w * 2;
         if (cmd_list) {
             cmd_list->update_texture_region(mv, g_tex_mv, 0, nullptr);
             cmd_list->update_texture_region(info, g_tex_info, 0, nullptr);
@@ -152,7 +152,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
         if (!reshade::register_addon(module)) return FALSE;
         reshade::register_event<reshade::addon_event::reshade_begin_effects>(OnBeginEffects);
         reshade::register_event<reshade::addon_event::destroy_device>(OnDestroyDevice);
-        Log("[engine-bridge] addon loaded (v2.3 RG16F+R8)");
+        Log("[engine-bridge] addon loaded (v2.4 RG16F+R16)");
     } else if (reason == DLL_PROCESS_DETACH) {
         reshade::unregister_event<reshade::addon_event::reshade_begin_effects>(OnBeginEffects);
         reshade::unregister_event<reshade::addon_event::destroy_device>(OnDestroyDevice);

@@ -89,3 +89,13 @@
 - 保留静止帧零上传、32×32 脏块局部重绘、HUD Restore 标记与动态特效当前帧偏置；
 - ResolutionScale 设 0.5 可让引导显存再降至 1/4。
 - 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.3.0-beta.zip`。
+
+
+## v2.4.0-beta 引擎桥接（效果 + 功能优化）
+- 14 位层级深度（R16 info 平面，协议 v4，6 B/px）：4096→16384 级，重叠分离更细；
+- 剪影 alpha 缓存 2x + 双线性采样，边缘更准；
+- 同 sortingOrder 加 Y 轴 + instanceId 稳定排序 tie-break；
+- 新增移动 MeshRenderer 动态安全区（移动偏置当前帧、停下自动恢复）；
+- 新增配置 UiLayers / MarkDynamicEffects / MarkMovingMeshes；
+- 保留 HUD Restore 标记、动态区硬件深度回退、脏块局部重绘、静止帧零上传。
+- 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.4.0-beta.zip`。

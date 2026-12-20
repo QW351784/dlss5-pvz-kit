@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace DLSS5EngineBridge
 {
-    [BepInPlugin(Guid, "DLSS5 Engine Bridge - PvZ Fusion", "2.3.0")]
+    [BepInPlugin(Guid, "DLSS5 Engine Bridge - PvZ Fusion", "2.4.0")]
     public class Plugin : BasePlugin
     {
         public const string Guid = "com.qw351784.dlss5.enginebridge.fusion";
@@ -19,6 +19,10 @@ namespace DLSS5EngineBridge
         internal static ConfigEntry<bool> Enabled;
         internal static ConfigEntry<bool> MaskUiLayer;
         internal static ConfigEntry<bool> UseSpriteAlphaMask;
+        internal static ConfigEntry<bool> MarkDynamicEffects;
+        internal static ConfigEntry<bool> MarkMovingMeshes;
+        internal static ConfigEntry<string> UiLayers;
+        internal static HashSet<int> UiLayerSet;
         internal static ConfigEntry<float> MotionScale;
         internal static ConfigEntry<float> ResolutionScale;
 
@@ -28,10 +32,22 @@ namespace DLSS5EngineBridge
             Enabled = Config.Bind("General", "Enabled", true, "Write engine guide buffer for the DLSS5 Engine Bridge addon.");
             MaskUiLayer = Config.Bind("General", "MaskUiLayer", true, "Mark UI/HUD sprites as HUD/unreliable in guide alpha.");
             UseSpriteAlphaMask = Config.Bind("General", "UseSpriteAlphaMask", true, "Use sprite texture alpha silhouette instead of rectangles (fewer edge halos).");
+            MarkDynamicEffects = Config.Bind("General", "MarkDynamicEffects", true, "Mark particle/line/trail renderer regions as dynamic (bias current frame + hardware depth).");
+            MarkMovingMeshes = Config.Bind("General", "MarkMovingMeshes", true, "Mark moving MeshRenderer regions as dynamic so they never smear; static meshes stay trusted.");
+            UiLayers = Config.Bind("General", "UiLayers", "5", "Comma-separated Unity layer indices treated as HUD/UI (default 5). Canvas-parent UI is also detected.");
+            UiLayerSet = new HashSet<int>();
+            if (UiLayers.Value != null)
+            {
+                foreach (string part in UiLayers.Value.Split(','))
+                {
+                    if (int.TryParse(part.Trim(), out int lv)) UiLayerSet.Add(lv);
+                }
+            }
+            if (UiLayerSet.Count == 0) UiLayerSet.Add(5);
             MotionScale = Config.Bind("General", "MotionScale", 1.0f, "Multiplier for motion vector pixels (debug only).");
             ResolutionScale = Config.Bind("General", "ResolutionScale", 1.0f, "Guide buffer resolution scale vs screen (0.25-1.0). 1.0 = best edges; 0.5 cuts cost 4x.");
             AddComponent<GuideBehaviour>();
-            Log.LogInfo("DLSS5 Engine Bridge plugin loaded v2.3.0 (Unity 2022.3 IL2CPP, Fusion 4.2).");
+            Log.LogInfo("DLSS5 Engine Bridge plugin loaded v2.4.0 (Unity 2022.3 IL2CPP, Fusion 4.2).");
         }
     }
 
@@ -39,9 +55,10 @@ namespace DLSS5EngineBridge
     {
         private const string MapName = @"Local\QW351784_DLSS5_EngineGuide_v1";
         private const uint Magic = 0x51454731; // QEG1
-        private const uint Version = 3;        // v3: RG16F motion + R8 info, 5 bytes/pixel
+        private const uint Version = 4;        // v4: RG16F motion + R16 info, 6 bytes/pixel
+        private const int InfoBytes = 2;
         private const int HeaderSize = 48;
-        private const int Bpp = 5;             // 4 bytes RG16F + 1 byte R8 info per pixel
+        private const int Bpp = 6;             // 4 bytes RG16F + 2 bytes R16 info per pixel
         private const int MaxW = 3840, MaxH = 2160;
         private const int TileShift = 5;
         private const int TileSize = 1 << TileShift;
@@ -79,6 +96,14 @@ namespace DLSS5EngineBridge
             public int seenTick;
         }
 
+        private class MeshState
+        {
+            public RectI rect;
+            public Vector3 center;
+            public int seenTick;
+            public bool untrusted;
+        }
+
         private class MaskData
         {
             public int w, h, step;
@@ -103,7 +128,8 @@ namespace DLSS5EngineBridge
             public Vector2 centerMv;
             public int x0, y0, x1, y1;
             public uint packedMv;
-            public byte infoByte;
+            public ushort infoVal;
+            public float sortY;
         }
 
         private MemoryMappedFile _mmf;
@@ -116,6 +142,8 @@ namespace DLSS5EngineBridge
         private int _maskLogCount;
 
         private readonly Dictionary<int, ObjectState> _states = new Dictionary<int, ObjectState>(4096);
+        private readonly Dictionary<int, MeshState> _meshStates = new Dictionary<int, MeshState>(512);
+        private readonly List<int> _meshRemoveIds = new List<int>(64);
         private readonly Dictionary<int, Entry> _entryPool = new Dictionary<int, Entry>(4096);
         private readonly Dictionary<int, bool> _uiCache = new Dictionary<int, bool>(1024);
         private readonly Dictionary<int, MaskData> _masks = new Dictionary<int, MaskData>(64);
@@ -142,7 +170,7 @@ namespace DLSS5EngineBridge
         private unsafe void EnsureMapping(int w, int h)
         {
             if (_ptr != null) { _w = w; _h = h; return; }
-            long total = HeaderSize + (long)MaxW * MaxH * 4 + (long)MaxW * MaxH;
+            long total = HeaderSize + (long)MaxW * MaxH * Bpp;
             _mmf = MemoryMappedFile.CreateOrOpen(MapName, total, MemoryMappedFileAccess.ReadWrite);
             _view = _mmf.CreateViewAccessor(0, total, MemoryMappedFileAccess.ReadWrite);
             byte* p = null;
@@ -155,7 +183,7 @@ namespace DLSS5EngineBridge
             hd->frame = 0; hd->producerPid = (uint)System.Diagnostics.Process.GetCurrentProcess().Id; hd->flags = 0;
             if (!_loggedAttach)
             {
-                Plugin.LogSource?.LogInfo($"Engine guide mapping ready (capacity 4K RG16F+R8, v2.3): {w}x{h} @ {MapName}");
+                Plugin.LogSource?.LogInfo($"Engine guide mapping ready (capacity 4K RG16F+R16, v2.4): {w}x{h} @ {MapName}");
                 _loggedAttach = true;
             }
         }
@@ -205,12 +233,12 @@ namespace DLSS5EngineBridge
             return (uint)F2H(x) | ((uint)F2H(y) << 16);
         }
 
-        // info byte: bits 7..2 = 6-bit reverse-Z depth (0..63), bits 1..0 = state
+        // info ushort: bits 15..2 = 14-bit reverse-Z depth (0..16383), bits 1..0 = state
         // state 0 = unknown/dynamic, 1 = HUD, 2 = trusted world/background.
-        private static byte PackInfo(float depth, int state)
+        private static ushort PackInfo(float depth, int state)
         {
-            int dq = Mathf.Clamp(Mathf.RoundToInt(depth * 63f), 0, 63);
-            return (byte)((dq << 2) | (state & 3));
+            int dq = Mathf.Clamp(Mathf.RoundToInt(depth * 16383f), 0, 16383);
+            return (ushort)((dq << 2) | (state & 3));
         }
 
         private void LateUpdate()
@@ -261,7 +289,7 @@ namespace DLSS5EngineBridge
             if (Plugin.MaskUiLayer == null || !Plugin.MaskUiLayer.Value) return false;
             int id = sr.GetInstanceID();
             if (_uiCache.TryGetValue(id, out bool cached)) return cached;
-            bool ui = layer == 5;
+            bool ui = Plugin.UiLayerSet != null ? Plugin.UiLayerSet.Contains(layer) : layer == 5;
             if (!ui && sr.sortingLayerID != 0)
             {
                 if (!_uiLayerIdCached)
@@ -295,7 +323,7 @@ namespace DLSS5EngineBridge
                 if (tw <= 0 || th <= 0 || tw > 8192 || th > 8192) { _failedMasks.Add(tid); return null; }
                 Color32[] px = tex.GetPixels32();
                 if (px == null || px.Length < tw * th) { _failedMasks.Add(tid); return null; }
-                const int step = 4;
+                const int step = 2;
                 int mw = (tw + step - 1) / step, mh = (th + step - 1) / step;
                 int[] sums = new int[mw * mh];
                 for (int y = 0; y < th; y++)
@@ -328,12 +356,22 @@ namespace DLSS5EngineBridge
             }
         }
 
+        private static float MaskAt(MaskData m, int x, int y)
+        {
+            if (x < 0) x = 0; else if (x >= m.w) x = m.w - 1;
+            if (y < 0) y = 0; else if (y >= m.h) y = m.h - 1;
+            return m.alpha[y * m.w + x] * (1f / 255f);
+        }
+
         private static float SampleMask(MaskData m, float tx, float ty)
         {
-            int mx = (int)(tx / m.step), my = (int)(ty / m.step);
-            if (mx < 0) mx = 0; else if (mx >= m.w) mx = m.w - 1;
-            if (my < 0) my = 0; else if (my >= m.h) my = m.h - 1;
-            return m.alpha[my * m.w + mx] * (1f / 255f);
+            // bilinear over the 2x downsampled alpha cache -> crisp but smooth silhouette edges
+            float fx = tx / m.step - 0.5f, fy = ty / m.step - 0.5f;
+            int x0 = (int)Mathf.Floor(fx), y0 = (int)Mathf.Floor(fy);
+            float ax = fx - x0, ay = fy - y0;
+            float a00 = MaskAt(m, x0, y0), a10 = MaskAt(m, x0 + 1, y0);
+            float a01 = MaskAt(m, x0, y0 + 1), a11 = MaskAt(m, x0 + 1, y0 + 1);
+            return (a00 * (1f - ax) + a10 * ax) * (1f - ay) + (a01 * (1f - ax) + a11 * ax) * ay;
         }
 
         private static bool MatApprox(Matrix4x4 a, Matrix4x4 b)
@@ -391,7 +429,7 @@ namespace DLSS5EngineBridge
             {
                 Renderer r = arr[i];
                 if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
-                if (r.gameObject.layer == 5) continue;
+                if (Plugin.UiLayerSet != null && Plugin.UiLayerSet.Contains(r.gameObject.layer)) continue;
                 Bounds b = r.bounds;
                 bool any = false;
                 float minSx = float.MaxValue, maxSx = float.MinValue, minSy = float.MaxValue, maxSy = float.MinValue;
@@ -413,6 +451,79 @@ namespace DLSS5EngineBridge
             }
         }
 
+        private void CollectMovingMeshRects(Camera cam, int sw, int sh, int w, int h, float scaleX, float scaleY)
+        {
+            MeshRenderer[] arr = null;
+            try { arr = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None); }
+            catch { try { arr = UnityEngine.Object.FindObjectsOfType<MeshRenderer>(); } catch { return; } }
+            if (arr != null)
+            {
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    MeshRenderer mr = arr[i];
+                    if (mr == null || !mr.enabled || !mr.gameObject.activeInHierarchy) continue;
+                    int layer = mr.gameObject.layer;
+                    if (Plugin.UiLayerSet != null && Plugin.UiLayerSet.Contains(layer)) continue;
+                    bool uiCanvas = false;
+                    try { uiCanvas = mr.GetComponentInParent<Canvas>() != null; } catch { }
+                    if (uiCanvas) continue;
+                    Bounds b = mr.bounds;
+                    float minSx = float.MaxValue, maxSx = float.MinValue, minSy = float.MaxValue, maxSy = float.MinValue;
+                    bool any = false;
+                    for (int c = 0; c < 8; c++)
+                    {
+                        Vector3 corner = new Vector3((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.y : b.max.y, (c & 4) == 0 ? b.min.z : b.max.z);
+                        Vector3 sc = cam.WorldToScreenPoint(corner);
+                        if (sc.z <= 0f) continue;
+                        any = true;
+                        if (sc.x < minSx) minSx = sc.x; if (sc.x > maxSx) maxSx = sc.x;
+                        if (sc.y < minSy) minSy = sc.y; if (sc.y > maxSy) maxSy = sc.y;
+                    }
+                    if (!any) continue;
+                    int x0 = Mathf.Clamp((int)Mathf.Floor(minSx * scaleX), 0, w);
+                    int x1 = Mathf.Clamp((int)Mathf.Ceil(maxSx * scaleX), 0, w);
+                    int y0 = Mathf.Clamp((int)Mathf.Floor((sh - maxSy) * scaleY), 0, h);
+                    int y1 = Mathf.Clamp((int)Mathf.Ceil((sh - minSy) * scaleY), 0, h);
+                    if (x1 <= x0 || y1 <= y0) continue;
+                    RectI cur = new RectI { x0 = x0, y0 = y0, x1 = x1, y1 = y1 };
+                    int id = mr.GetInstanceID();
+                    if (!_meshStates.TryGetValue(id, out MeshState st))
+                    {
+                        st = new MeshState { rect = cur, center = b.center, seenTick = _tick, untrusted = true };
+                        _meshStates[id] = st;
+                        MarkRectDirty(cur);
+                        _effectRects.Add(cur);
+                        continue;
+                    }
+                    st.seenTick = _tick;
+                    bool moved = (b.center - st.center).sqrMagnitude > 0.000001f || !st.rect.Same(cur);
+                    if (moved)
+                    {
+                        MarkRectDirty(st.rect);
+                        MarkRectDirty(cur);
+                        st.rect = cur; st.center = b.center; st.untrusted = true;
+                        _effectRects.Add(cur);
+                    }
+                    else if (st.untrusted)
+                    {
+                        // settled: clear the temporary untrusted overlay once
+                        MarkRectDirty(st.rect);
+                        st.untrusted = false;
+                    }
+                }
+            }
+            _meshRemoveIds.Clear();
+            foreach (var kv in _meshStates)
+            {
+                if (kv.Value.seenTick != _tick)
+                {
+                    MarkRectDirty(kv.Value.rect);
+                    _meshRemoveIds.Add(kv.Key);
+                }
+            }
+            for (int i = 0; i < _meshRemoveIds.Count; i++) _meshStates.Remove(_meshRemoveIds[i]);
+        }
+
         private Entry GetEntry(int id)
         {
             if (!_entryPool.TryGetValue(id, out Entry e)) { e = new Entry { instanceId = id }; _entryPool[id] = e; }
@@ -422,7 +533,7 @@ namespace DLSS5EngineBridge
         private unsafe void WriteGuide(int sw, int sh, int w, int h)
         {
             uint* mvPix = (uint*)(_ptr + HeaderSize);
-            byte* infoPix = _ptr + HeaderSize + (long)w * h * 4;
+            ushort* infoPix = (ushort*)(_ptr + HeaderSize + (long)w * h * 4);
             Camera cam = FindCamera();
             if (cam == null) return;
 
@@ -446,8 +557,8 @@ namespace DLSS5EngineBridge
                 if (bgMvX * bgMvX + bgMvY * bgMvY > 250f * 250f) { bgMvX = 0; bgMvY = 0; }
             }
             uint baseMv = PackMV(bgMvX, bgMvY);
-            byte baseInfo = PackInfo(0.05f, 2);
-            ulong baseInfoFill = baseInfo * 0x0101010101010101UL;
+            ushort baseInfo = PackInfo(0.05f, 2);
+            ulong baseInfoFill = (ulong)baseInfo * 0x0001000100010001UL;
 
             float scaleX = w / (float)sw, scaleY = h / (float)sh;
             float invScaleX = 1f / scaleX, invScaleY = 1f / scaleY;
@@ -483,11 +594,19 @@ namespace DLSS5EngineBridge
                     }
                     int id = sr.GetInstanceID();
                     Entry e = GetEntry(id);
-                    e.sr = sr; e.instanceId = id; e.key = key; e.isUi = isUi;
+                    e.sr = sr; e.instanceId = id; e.key = key; e.isUi = isUi; e.sortY = sr.bounds.center.y;
                     _entries.Add(e);
                 }
             }
-            _entries.Sort((a, b) => a.key.CompareTo(b.key));
+            _entries.Sort((a, b) =>
+            {
+                int c = a.key.CompareTo(b.key);
+                if (c != 0) return c;
+                // same sorting key: lower on screen draws in front (classic 2D Y-sort tie-break)
+                int yc = b.sortY.CompareTo(a.sortY);
+                if (yc != 0) return yc;
+                return a.instanceId.CompareTo(b.instanceId);
+            });
             float range = Math.Max(1, maxKey - minKey);
 
             // ---- prepare each sprite, detect changes, mark dirty ----
@@ -623,7 +742,8 @@ namespace DLSS5EngineBridge
                 float vx = e.isUi ? 0f : e.centerMv.x * mscale;
                 float vy = e.isUi ? 0f : e.centerMv.y * mscale;
                 e.packedMv = PackMV(vx, vy);
-                e.infoByte = PackInfo(e.depth, e.isUi ? 1 : 2);
+                e.infoVal = PackInfo(e.depth, e.isUi ? 1 : 2);
+                e.sortY = sr.bounds.center.y;
             }
 
             // remove destroyed/disabled sprites: clear their old tiles
@@ -642,11 +762,16 @@ namespace DLSS5EngineBridge
                 _entryPool.Remove(_removeIds[i]);
             }
 
-            // ---- dynamic effect renderers ----
+            // ---- dynamic effect renderers + moving meshes (safe current-frame bias) ----
             _effectRects.Clear();
-            CollectEffectRects<ParticleSystemRenderer>(cam, sw, sh, w, h, scaleX, scaleY);
-            CollectEffectRects<LineRenderer>(cam, sw, sh, w, h, scaleX, scaleY);
-            CollectEffectRects<TrailRenderer>(cam, sw, sh, w, h, scaleX, scaleY);
+            if (Plugin.MarkDynamicEffects == null || Plugin.MarkDynamicEffects.Value)
+            {
+                CollectEffectRects<ParticleSystemRenderer>(cam, sw, sh, w, h, scaleX, scaleY);
+                CollectEffectRects<LineRenderer>(cam, sw, sh, w, h, scaleX, scaleY);
+                CollectEffectRects<TrailRenderer>(cam, sw, sh, w, h, scaleX, scaleY);
+            }
+            if (Plugin.MarkMovingMeshes == null || Plugin.MarkMovingMeshes.Value)
+                CollectMovingMeshRects(cam, sw, sh, w, h, scaleX, scaleY);
             for (int i = 0; i < _prevEffectRects.Count; i++) MarkRectDirty(_prevEffectRects[i]);
             for (int i = 0; i < _effectRects.Count; i++) MarkRectDirty(_effectRects[i]);
             _prevEffectRects.Clear();
@@ -674,15 +799,15 @@ namespace DLSS5EngineBridge
                     {
                         uint* mvRow = mvPix + (long)y * w;
                         for (int x = x0; x < x1; x++) mvRow[x] = baseMv;
-                        byte* infoRow = infoPix + (long)y * w + x0;
+                        ushort* infoRow = infoPix + (long)y * w + x0;
                         int n = x1 - x0;
                         int fx = 0;
-                        // align to 8 bytes then fill with ulong pattern
+                        // align to 8 bytes then fill 4 pixels per 64-bit store
                         while (fx < n && (((ulong)(infoRow + fx)) & 7UL) != 0UL) { infoRow[fx] = baseInfo; fx++; }
                         ulong* info64 = (ulong*)(infoRow + fx);
-                        int n64 = (n - fx) >> 3;
+                        int n64 = (n - fx) >> 2;
                         for (int k = 0; k < n64; k++) info64[k] = baseInfoFill;
-                        fx += n64 << 3;
+                        fx += n64 << 2;
                         for (; fx < n; fx++) infoRow[fx] = baseInfo;
                     }
                     // sprites intersecting this tile, in sorted order
@@ -705,7 +830,7 @@ namespace DLSS5EngineBridge
                         for (int y = dy0; y < dy1; y++)
                         {
                             uint* mvRow = mvPix + (long)y * w;
-                            byte* infoRow = infoPix + (long)y * w;
+                            ushort* infoRow = infoPix + (long)y * w;
                             for (int x = dx0; x < dx1; x++) { mvRow[x] = 0u; infoRow[x] = 0; }
                         }
                     }
@@ -720,7 +845,7 @@ namespace DLSS5EngineBridge
             _hasPrevCam = true; _prevViewProj = curVp; _prevCamPos = cam.transform.position; _prevSw = sw; _prevSh = sh;
         }
 
-        private unsafe void DrawSpriteRect(Entry e, Camera cam, uint* mvPix, byte* infoPix, int w, int x0, int y0, int x1, int y1)
+        private unsafe void DrawSpriteRect(Entry e, Camera cam, uint* mvPix, ushort* infoPix, int w, int x0, int y0, int x1, int y1)
         {
             bool flipX = e.flipX, flipY = e.flipY;
             if (e.mask != null)
@@ -747,7 +872,7 @@ namespace DLSS5EngineBridge
             float mscale = e.mscale;
             Matrix4x4 prevVp = _prevViewProj; int prevSw = _prevSw, prevSh = _prevSh;
             uint packedMv = e.packedMv;
-            byte infoByte = e.infoByte;
+            ushort infoVal = e.infoVal;
 
             for (int y = y0; y < y1; y++)
             {
@@ -755,7 +880,7 @@ namespace DLSS5EngineBridge
                 float syBottom = sh - syTop;
                 float fv = (syBottom - e.minSy) * invDh;
                 uint* mvRow = mvPix + (long)y * w;
-                byte* infoRow = infoPix + (long)y * w;
+                ushort* infoRow = infoPix + (long)y * w;
                 for (int x = x0; x < x1; x++)
                 {
                     float sx = (x + 0.5f) * invSx;
@@ -776,7 +901,7 @@ namespace DLSS5EngineBridge
                     if (!perPixel)
                     {
                         mvRow[x] = packedMv;
-                        infoRow[x] = infoByte;
+                        infoRow[x] = infoVal;
                     }
                     else
                     {
@@ -795,7 +920,7 @@ namespace DLSS5EngineBridge
                         float mpx = psx - sx, mpy = psyTl - syTop;
                         if (mpx * mpx + mpy * mpy > 250f * 250f) { mpx = 0; mpy = 0; }
                         mvRow[x] = PackMV(mpx * mscale, mpy * mscale);
-                        infoRow[x] = infoByte;
+                        infoRow[x] = infoVal;
                     }
                 }
             }

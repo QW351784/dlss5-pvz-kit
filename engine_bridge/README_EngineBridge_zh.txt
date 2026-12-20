@@ -1,18 +1,20 @@
-DLSS5 引擎桥接优化版 v2.3.0-beta（融合版 4.2 / Unity 2022.3.62 IL2CPP 64 位）
+DLSS5 引擎桥接优化版 v2.4.0-beta（融合版 4.2 / Unity 2022.3.62 IL2CPP 64 位）
 ====================================================================
 
-这版改了什么（继续降显存）
-------------------------
-v2.3 引导纹理改为双平面 5 字节/像素（协议 v3）：
-- ENGINE_GUIDE_MV   = RG16F（屏幕像素运动矢量），4 字节/像素；
-- ENGINE_GUIDE_INFO = R8（高 6 位反向 Z 深度 + 低 2 位状态：0 未知/动态、1 HUD、2 可信世界），1 字节/像素。
-显存对比（引导纹理本身）：
-- 1080p：RGBA32F 33.2MB -> RGBA16F 16.6MB -> 现在 RG10.4MB（约为最初 31%）
-- 4K：   RGBA32F 132.7MB -> RGBA16F 66.4MB -> 现在 41.5MB
-- 共享内存映射容量 4K 也从 132MB -> 66MB -> 41.5MB。
-- 上传带宽再降 37.5%；且保留“静止帧零上传 + 32x32 脏块局部重绘”。
-- HUD 状态继续映射到 DLSS5_Hud，Restore 走专门 HUD 路径；动态特效状态 0 仍走当前帧偏置 + 硬件深度回退。
-- 如需更低：ResolutionScale 设 0.5，引导纹理显存再降到 1/4（1080p 约 2.6MB）。
+这版改了什么（效果 + 功能，资源先放一边）
+----------------------------------------
+效果：
+1) 深度从 6 位升到 14 位（R16_UNORM，16384 级）：重叠精灵/层级深度分离更细，不再出现同层台阶；协议 v4，引导 6 B/px（1080p 12.4MB / 4K 49.8MB）。
+2) 精灵 alpha 剪影缓存从 4x 降到 2x，并改为双线性采样：轮廓边缘更准、透明边更少锯齿。
+3) 同一 sortingOrder 的精灵加入 Y 轴排序 tie-break（屏幕下方优先盖在上面）+ instanceId 稳定排序，重叠绘制顺序更接近 2D 游戏直觉，guide 覆盖顺序更稳定。
+功能：
+4) 动态 MeshRenderer 安全区：移动中的 Mesh 区域自动偏置当前帧（不拖影）；停下后自动恢复可信静态。
+5) 可配置 UI 层：BepInEx 配置 UiLayers（默认 "5"，可写 "5,13"），同时保留 sortingLayer "UI" 和 Canvas 父级识别。
+6) 动态特效开关 MarkDynamicEffects；动态 Mesh 开关 MarkMovingMeshes。
+7) 保留并继续生效：HUD alpha=0.5 写入 DLSS5_Hud -> Restore 专门 HUD 细节保护；alpha=0 动态区当前帧偏置 + 硬件深度回退；静止帧零上传 + 32×32 脏块局部重绘。
+
+v2.3 的降显存规则仍然保留
+-------------------------
 
 v2.1 原有的功能
 ---------------
@@ -36,8 +38,8 @@ v2.1 原有的功能
 - ReShadePreset.ini 设 DLSS5_MV_PROVIDER=6，并保证 DLSS5_Feed_Restore 在 DLSS5_Feed 之后。
 
 首次启动会由 BepInEx 生成 interop（约 10-30 秒）。成功后检查：
-- BepInEx\LogOutput.log：应出现 “Engine guide mapping ready (capacity 4K RG16F+R8, v2.3)” 和 “DLSS5 Engine Bridge plugin loaded v2.3.0”。
-- 游戏目录 engine-bridge.log：应出现 “guide textures created ... RG16F ... + R8 ...”。
+- BepInEx\LogOutput.log：应出现 “Engine guide mapping ready (capacity 4K RG16F+R16, v2.4)” 和 “DLSS5 Engine Bridge plugin loaded v2.4.0”。
+- 游戏目录 engine-bridge.log：应出现 “guide textures created ... RG16F ... + R16 ...”。
 - ReShade 的 Motion vector provider 应显示 “Engine bridge (true motion vectors + depth)”。
 
 可调项（BepInEx\config\com.qw351784.dlss5.enginebridge.fusion.cfg）

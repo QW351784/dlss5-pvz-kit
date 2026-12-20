@@ -708,8 +708,8 @@ texture DLSS5_Depth { Width = BUFFER_WIDTH; Height = BUFFER_HEIGHT; Format = R32
 #if DLSS5_MV_ENGINE
 // Bound by engine-bridge.addon64:
 //   ENGINE_GUIDE_MV   RG16F: motion vector in screen pixels (prev - cur)
-//   ENGINE_GUIDE_INFO R8:    q = (depth6 << 2) | state; state 0=unknown, 1=HUD, 2=trusted world
-// 5 bytes/pixel total (vs 8 for RGBA16F and 16 for RGBA32F), saving guide texture VRAM.
+//   ENGINE_GUIDE_INFO R16:   q = (depth14 << 2) | state; state 0=unknown, 1=HUD, 2=trusted world
+// 6 bytes/pixel total; 14-bit layer depth (16384 levels) for clean overlap separation.
 texture texEngineGuideMV : ENGINE_GUIDE_MV;
 texture texEngineGuideInfo : ENGINE_GUIDE_INFO;
 sampler sEngineGuideMV   { Texture = texEngineGuideMV;   AddressU = Clamp; AddressV = Clamp; MipFilter = Point; MinFilter = Point; MagFilter = Point; };
@@ -717,9 +717,9 @@ sampler sEngineGuideInfo { Texture = texEngineGuideInfo; AddressU = Clamp; Addre
 float4 EngineGuide(float2 uv)
 {
     const float2 mv = tex2Dlod(sEngineGuideMV, float4(uv, 0.0, 0.0)).xy;
-    const float  q  = floor(tex2Dlod(sEngineGuideInfo, float4(uv, 0.0, 0.0)).r * 255.0 + 0.5);
+    const float  q  = floor(tex2Dlod(sEngineGuideInfo, float4(uv, 0.0, 0.0)).r * 65535.0 + 0.5);
     const float  state = q - floor(q / 4.0) * 4.0;
-    const float  depth = floor(q / 4.0) / 63.0;
+    const float  depth = floor(q / 4.0) / 16383.0;
     const float  alpha = state >= 1.5 ? 1.0 : (state >= 0.5 ? 0.5 : 0.0);
     return float4(mv, depth, alpha);
 }
