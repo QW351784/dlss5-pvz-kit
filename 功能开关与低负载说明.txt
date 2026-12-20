@@ -27,6 +27,7 @@ DLSS 5 植物大战僵尸改版工具：功能开关 / 调节 / 低负载说明
      先关游戏，双击“开启插帧-NVIDIA-SmoothMotion.bat”（需 RTX 40 系驱动 >= 581.08、RTX 50 系 >= 571.86）。
      关闭用“关闭插帧-NVIDIA-SmoothMotion.bat”，检查用“检查插帧状态.bat”，
      验证用“插帧调试条-显示.bat”（AI 生成的帧上会出现彩条，看完记得关）。
+     v2.7.0-beta 新增“多帧生成-Magpie-6x\安装DLSSFG-6x补丁.bat”：离线内置放宽 Magpie 应用层 4x 上限的 6x 专用构建，装到独立目录 MagpieExperimental6x；带 7 个 6x 预设（120/144/165/180/240/300/360Hz，基础=刷新率/6）。日志写 active=6x 才算 6x 生效，写 active=4x 表示后端只报 3 张生成帧会退回 4x；6x 专用构建只含 DLSSFG 原生后端，DLSSNR/XeSSFG/FSR3FG 仍用 v2.6 官方完整包。
      注意：Smooth Motion 和 DLSSFG 多帧只能开一种；用多帧前先运行 Smooth Motion 的关闭 bat。
    - AMD 显卡：AMDNR Launcher（amd\）按 End 呼出叠加层，里面有 Frame Generation（Neural Apex，2x~6x）。
    - NVIDIA 其它显卡：OptiScaler（Insert）的 Frame Generation / MFG 仅在游戏本身带 DLSS-G 或后端支持时可用；

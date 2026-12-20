@@ -1,0 +1,390 @@
+{
+  "scalingModes": [
+    {
+      "name": "PvZ DLSSFG 2x - 120Hz (基础60)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 60
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 2,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 3x - 120Hz (基础40)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 40
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 3,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 4x - 120Hz (基础30)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 30
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 4,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 3x - 144Hz (基础48)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 48
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 3,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 4x - 144Hz (基础36)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 36
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 4,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 3x - 165Hz (基础55)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 55
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 3,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 4x - 165Hz (基础41)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 41
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 4,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 3x - 180Hz (基础60)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 60
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 3,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 4x - 180Hz (基础45)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 45
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 4,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 4x - 240Hz (基础60)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 60
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 4,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ XeSSFG 3x - 165Hz (基础55)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 55
+          }
+        },
+        {
+          "name": "XeSSFG\\XeSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 3,
+            "opticalFlowMethod": 0,
+            "amdOpticalFlowMode": 1,
+            "nvidiaOpticalFlowQuality": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ XeSSFG 4x - 144Hz (基础36)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 36
+          }
+        },
+        {
+          "name": "XeSSFG\\XeSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 4,
+            "opticalFlowMethod": 0,
+            "amdOpticalFlowMode": 1,
+            "nvidiaOpticalFlowQuality": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ XeSSFG 4x - 240Hz (基础60)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 60
+          }
+        },
+        {
+          "name": "XeSSFG\\XeSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 4,
+            "opticalFlowMethod": 0,
+            "amdOpticalFlowMode": 1,
+            "nvidiaOpticalFlowQuality": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 6x - 120Hz (基础20)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 20
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 6,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 6x - 144Hz (基础24)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 24
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 6,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 6x - 165Hz (基础27.5)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 27.5
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 6,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 6x - 180Hz (基础30)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 30
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 6,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 6x - 240Hz (基础40)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 40
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 6,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 6x - 300Hz (基础50)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 50
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 6,
+            "renderPreset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "PvZ DLSSFG 6x - 360Hz (基础60)",
+      "effects": [
+        {
+          "name": "FrameRate_Filter",
+          "parameters": {
+            "frameRateMode": 1,
+            "targetFrameRate": 60
+          }
+        },
+        {
+          "name": "DLSSFG\\DLSS_FrameGeneration",
+          "parameters": {
+            "multiplier": 6,
+            "renderPreset": 0
+          }
+        }
+      ]
+    }
+  ]
+}

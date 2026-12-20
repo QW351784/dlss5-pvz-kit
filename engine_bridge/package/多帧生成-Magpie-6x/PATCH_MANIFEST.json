@@ -1,0 +1,11 @@
+{
+  "version": "0.7.1-experimental-dlssfg6x",
+  "source": "https://github.com/QW351784/magpie-dlssfg-6x",
+  "sha256": {
+    "Magpie.exe": "37b1e00ef8d2aae3394d58fb0ab73b5192b92f0026b6a931c5ad079e4ffb32b8",
+    "resources.pri": "c56c22349e5b5b61211558ea044d7d5183b19075e9452e776bd7a1e3171661c4",
+    "effects/DLSSFG/DLSS_FrameGeneration.hlsl": "aa7be515a1ad17b0e4ecf3925cb03fec182676d72772157ffa0ddb76ad56d899",
+    "runtimes/dlssg_sm86/native.ini": "8b8a64ad4cb1816fa0921255a9b5649ba43a4cbff86346cb3de892d2744fcb44",
+    "runtimes/dlssg_sm86/forward.ini": "41dc5991244edc9aa4d1a568b9c4144b61ef21e0ddf0b99653f4b7a5f39f1547"
+  }
+}

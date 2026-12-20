@@ -23,7 +23,7 @@
 
 - **DLSS 5 神经渲染**：游戏内按 `Alt+C` 打开 Feeder 菜单开关；`dlss5-feed.cfg` 里 `enabled=1/0` 也能硬关。
 - **AI 超分 / 放大**：`Insert` 打开 OptiScaler 菜单选后端；2D 画面更推荐随包 Magpie（`Win+Shift+A` 开关，卡通/2D 选 Anime4K）。Lossless Scaling 为付费工具，本包不含。
-- **AI 插帧**：RTX 40/50 推荐新版多帧生成（DLSSFG 2x/3x/4x，见 v2.6.0-beta，`多帧生成-Magpie`）；Smooth Motion 仍保留作 2x 方案；AMD 用 AMDNR（按 `End` 呼出叠加层，Frame Generation 2x~6x）；通用付费方案是自备 Lossless Scaling 开 LSFG。两种 NVIDIA 插帧不要同时开。
+- **AI 插帧**：RTX 40/50 推荐新版多帧生成（v2.6 真 DLSSFG 2x/3x/4x，`多帧生成-Magpie`；v2.7.0-beta 新增本地放宽上限的 6x 实验模块 `多帧生成-Magpie-6x`，最多 6x=5 张生成帧）；Smooth Motion 仍保留作 2x 方案；AMD 用 AMDNR（按 `End` 呼出叠加层，Frame Generation 2x~6x）；通用付费方案是自备 Lossless Scaling 开 LSFG。两种 NVIDIA 插帧不要同时开。
 - **低负载配方**：`OptiScaler.ini` 的 `[DlssNr]` 默认 `Passes=1`、`WorkingScale=0.45`、`SpatialCompression=true`（80/90 布局）、`Transfer=1`、`FinishedPicture=false`、`DeferredDLSS=false`、`ResidualAcrossRR=false`；模型像素工作量约满配的 16%。`dlss5-feed.cfg` 保持 `work_resolution=100`、`work_upscale=1`、`work_sharpness=0.35`、`preset=5`。
 - **开启效果优化**：默认启用 `DLSS5_Feed_Restore`（ReShadePreset.ini 中排在 `DLSS5_Feed` 后），恢复文字/HUD 细节并消除 30fps@60Hz 抖动；`preset=5` 是 2D/HUD 最佳 DLSS 预设（Feeder README 实测静态 14px 文字锐度 0.84→0.99，滚动文字误差 1.6→0.32）；`work_upscale=1` 在 100% 工作分辨率时只跑 RCAS 锐化；还嫌软把 `work_sharpness` 提到 0.5，想更自然在 OptiScaler 设 `Style=1`/`Intensity=0.9`；静止 UI 轻闪可加 `hold_strength=0.5`。
 - **五档预设**：`切换DLSS5负载预设.bat` 选 1 画质（0.67，约 45%）、2 均衡（0.50，约 25%）、3 低负载（0.45+压缩，约 16%，默认）、4 极致低负载（0.40+压缩，约 13%）、5 稳定优先（0.50 无压缩 + hold 0.5 + Style 1/Intensity 0.9 + 锐化 0.40，约 25%，少闪烁）。
@@ -110,6 +110,16 @@
 - 支持/失败时自动给出 NVIDIA App 手动兜底步骤；v2.4 引擎桥接二进制与效果优化全部保留。
 - 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.5.0-beta.zip`。
 
+
+## v2.7.0-beta DLSSFG 6x 实验模块（Magpie 应用侧上限 4x → 6x）
+- 新增 `engine_bridge/package/多帧生成-Magpie-6x/`：从 Magpie Experimental v0.7.1（SAOG0721/Magpie，GPLv3）源码放宽应用层 4x 上限后重新编译的 6x 专用构建，离线安装到 `%LOCALAPPDATA%\DLSS5PvZKit\MagpieExperimental6x`（独立目录，不覆盖 v2.6 官方 MagpieExperimental，不改游戏/驱动）；
+- 补丁：`DlssgSm86Policy` 生成帧上限 3→5 / 倍率 4x→6x；`native.ini`、`forward.ini` 的 `MaxGeneratedFrames=3→5`；`DLSSFrameGenerator.cpp` 生成帧槽位/互操作禁止插帧缓冲/诊断数组扩到 5 张生成帧、日志 `ceiling=6x`；`Renderer.cpp` 两处 multiplier 上限 4→6；`PassThroughFrames.h` `MAX_SLOTS` 6→8；`DLSS_FrameGeneration.hlsl` 参数 `MAX 6` 与中英文目录文案 2x–6x；后端仍为 dlssg_for_sm86 0.4.0 / NVIDIA NGX DLSSG 310.9.16（固有能力上限 5 张生成帧）；
+- 7 个 6x 预设：120Hz 基础20、144Hz 基础24、165Hz 基础27.5、180Hz 基础30、240Hz 基础40、300Hz 基础50、360Hz 基础60（基础=刷新率/6）；主合集并入后共 20 个预设；
+- 验证方式：看日志 `DLSSFG capabilities` / `DLSSFG capacity`，`reportedGenerated=5`、`requested=6x`、`effective=6x`、`active=6x`、`ceiling=6x` 才算真 6x；若后端只报 3 张生成帧会退回 4x（`active=4x`）；
+- 6x 专用构建只启用 DLSSFG 原生后端 + 全部着色器效果，不含 DLSSNR/XeSSFG/FSR3FG/RTX Video 原生后端（这些继续用 v2.6 官方完整包）；
+- 局限/验证：已在 GitHub Actions（Windows + MSVC）编译通过、策略单测与安装/卸载脚本已本地验证；云主机无 Windows GPU，**未做真机 RTX 4060 的 6x 画面验收**。6x 是否真生效取决于兼容后端是否通过 NGX 报告 `MultiFrameCountMax=5`，以本机日志为准；4060 8GB 显存/延迟吃紧时继续用 v2.6 的 3x/4x；
+- 修改版 Magpie 完整源码（GPLv3）：https://github.com/QW351784/magpie-dlssfg-6x ；
+- 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.7.0-beta.zip`、`PvZ_DLSS5_MFG_Presets.json`、`PvZ_DLSSFG_6x_Presets.json`、`README_EngineBridge_zh_v2.7.0-beta.txt`、`README_DLSSFG_6x_zh.txt`。
 
 ## v2.6.0-beta 引擎桥接 + 真·DLSS 多帧生成（DLSSFG 2x/3x/4x）
 - 新增 `engine_bridge/package/多帧生成-Magpie/`：一键脚本从 Magpie 官方 Release 下载并校验 Magpie Experimental v0.7.1（SHA256 `a043ab5af2629f0f87e7dcf69492789b2af63a4f4881b70f1ea5ad634e6a306c`），解压到 `%LOCALAPPDATA%\DLSS5PvZKit\MagpieExperimental`，不改游戏目录/驱动；

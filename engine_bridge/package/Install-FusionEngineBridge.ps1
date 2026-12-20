@@ -125,5 +125,6 @@ Say 'Check logs: BepInEx\LogOutput.log (Engine guide mapping ready) and engine-b
 Say 'Toggle back to optical flow with the off .bat or set DLSS5_MV_PROVIDER=5.' Gray
 Say 'AI frame generation 2x (optional, RTX 40/50 + driver 581.08+): "开启插帧-NVIDIA-SmoothMotion.bat".' Cyan
 Say 'AI MULTI-frame 3x/4x (recommended, real DLSSFG via Magpie Experimental): run "多帧生成-Magpie\安装多帧生成-DLSS5-MFG.bat".' Cyan
+Say 'Experimental DLSSFG 6x (Magpie 4x->6x local patched build, offline): run "多帧生成-Magpie-6x\安装DLSSFG-6x补丁.bat".' Cyan
 Say 'Do NOT enable Smooth Motion and DLSSFG together; disable Smooth Motion first, then import the preset in Magpie.' Gray
 Say 'Frame-gen status / debug bars: "检查插帧状态.bat", "插帧调试条-显示.bat", "插帧调试条-关闭.bat".' Gray

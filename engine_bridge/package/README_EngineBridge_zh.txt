@@ -1,7 +1,25 @@
-DLSS5 引擎桥接 + DLSS 多帧生成（3x/4x）v2.6.0-beta（融合版 4.2 / Unity 2022.3.62 IL2CPP 64 位）
+DLSS5 引擎桥接 + DLSS 多帧生成（最高 6x，v2.7.0-beta）（融合版 4.2 / Unity 2022.3.62 IL2CPP 64 位）
 ================================================================================
 
-这版新增：真·DLSS 多帧生成（DLSSFG 2x/3x/4x，不再是只能 2x 的 Smooth Motion）
+这版新增：DLSSFG 6x 实验模块（Magpie v0.7.1 应用层上限 4x -> 6x 的本地构建）
+-------------------------------------------------------------------------------
+0) 想要 6x：双击 “多帧生成-Magpie-6x\安装DLSSFG-6x补丁.bat”。
+   内置的是从 Magpie Experimental v0.7.1 源码放宽上限后重新编译的专用 6x 构建（约 61MB，
+   完全离线，不用下载 582MB 官方包），安装到
+   %LOCALAPPDATA%\DLSS5PvZKit\MagpieExperimental6x（独立目录，不覆盖 v2.6 官方
+   MagpieExperimental，不改游戏/驱动）。补丁把源码里人为的 4x 上限（DlssgSm86Policy 3 张
+   生成帧、ini MaxGeneratedFrames=3、Renderer/UI multiplier max=4）同步放宽到 6x/5 张生成帧；
+   对应 GPLv3 源码在 https://github.com/QW351784/magpie-dlssfg-6x 。
+   6x 专用 Magpie 只含 DLSSFG 原生后端 + 着色器效果；DLSSNR/XeSSFG/FSR3FG/RTX Video
+   原生后端请继续用 v2.6 的官方完整包。6x 预设带 7 个：DLSSFG 6x 对应
+   120/144/165/180/240/300/360Hz（基础=刷新率/6，如 240Hz 基础40）。
+   能不能真 6x 看日志：DLSSFG capabilities/capacity 里 requested=6x effective=6x active=6x
+   且 ceiling=6x；若 active=4x 说明后端只报 3 张生成帧，会退回 4x。云主机无 Windows GPU，
+   本构建已在 GitHub Actions 编译通过，但未做真机 RTX 4060 画面验收。
+   6x 每帧多生成 2 张中间帧，4060 8GB 若吃力或嫌延迟高，继续用 v2.6 的 3x/4x 预设。
+   详细步骤/表/排障看 “多帧生成-Magpie-6x\README_DLSSFG_6x_zh.txt”。
+
+v2.6 已有：真·DLSS 多帧生成（DLSSFG 2x/3x/4x，不再是只能 2x 的 Smooth Motion）
 -------------------------------------------------------------------------------
 1) 入口：双击 “多帧生成-Magpie\安装多帧生成-DLSS5-MFG.bat”。
    脚本从 Magpie 官方 GitHub Release 下载 Magpie Experimental v0.7.1（社区维护，内置
@@ -11,8 +29,8 @@ DLSS5 引擎桥接 + DLSS 多帧生成（3x/4x）v2.6.0-beta（融合版 4.2 / U
    dlssg_sm86 兼容运行库（NVIDIA DLSSG 310.9.16 模型）；RTX 40 系（SM 8.9）走 NewerPtx
    路由，最高生成 3 张中间帧 = 4x；RTX 50 系原生支持。外部捕获游戏窗口后补帧，
    不要求游戏接入 DLSS / Streamline，所以融合版 4.2 也能用。
-3) 三种倍率：合集带 13 个预设：DLSSFG 2x/3x/4x（按 120/144/165/180/240Hz 分基础帧率）
-   + XeSSFG 3x/4x 备选。例：144Hz 选 3x 基础48（48 -> 144）或 4x 基础36（36 -> 144）；
+3) 三种倍率：v2.6 官方包合集带 13 个预设：DLSSFG 2x/3x/4x（按 120/144/165/180/240Hz 分基础帧率）
+   + XeSSFG 3x/4x 备选；v2.7 主合集额外并入 7 个 DLSSFG 6x 预设（共 20 个）。例：144Hz 选 3x 基础48（48 -> 144）或 4x 基础36（36 -> 144）；
    165Hz 选 3x 基础55 / 4x 基础41；240Hz 选 4x 基础60（60 -> 240）。
 4) 真多帧 vs Smooth Motion：Smooth Motion 是驱动级 2x，保留用于 120Hz 或不想开外部捕获；
    两者不要同时开。用多帧前先关游戏，运行 “关闭插帧-NVIDIA-SmoothMotion.bat”。
@@ -105,6 +123,14 @@ ResolutionScale：默认 1.0（最精确）；降到 0.5 明显省 CPU/带宽，
 UseSpriteAlphaMask：默认 true；贴图不可读时自动退回四边形。
 MaskUiLayer：默认 true；HUD 偏置当前帧并交给 Restore 保细节。
 MotionScale：默认 1.0，仅调试用。
+
+文件清单（v2.7 新增）
+多帧生成-Magpie-6x\安装DLSSFG-6x补丁.bat   离线安装 6x 专用 Magpie 到独立目录并校验 SHA256
+多帧生成-Magpie-6x\启动Magpie-6x.bat        启动 6x 专用 Magpie
+多帧生成-Magpie-6x\卸载DLSSFG-6x补丁.bat    只删除 MagpieExperimental6x 目录
+多帧生成-Magpie-6x\app\                    内置 6x 专用 Magpie 构建（Magpie.exe/resources.pri/effects/runtimes）
+多帧生成-Magpie-6x\PvZ_DLSSFG_6x_预设合集.json  7 个 DLSSFG 6x 预设
+多帧生成-Magpie-6x\README_DLSSFG_6x_zh.txt  6x 用法/预设表/排障/来源许可
 
 文件清单（v2.6 新增）
 ---------------------
