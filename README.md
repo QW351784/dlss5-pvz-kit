@@ -13,7 +13,8 @@
 - AMD 显卡独立方案：`AMDNR-Launcher-0.3.5.144.exe`（RX 9000 / 7000，RX 6000 试验）
 - Magpie v0.13.0 便携版（免费 2D 画面放大）
 - 低负载自动预设：`Passes=1`、`WorkingScale=0.45` + 外围压缩（约 16% 模型像素工作量）、`work_resolution=100`
-- 四档预设切换：`切换DLSS5负载预设.bat`（画质 0.67 / 均衡 0.50 / 低负载 0.45+压缩 / 极致 0.40+压缩）
+- 五档预设切换：`切换DLSS5负载预设.bat`（画质 0.67 / 均衡 0.50 / 低负载 0.45+压缩 / 极致 0.40+压缩 / 稳定优先）
+- `稳定优先.bat`：0.50 无压缩 + `hold_strength=0.5` + `Style=1` + `Intensity=0.9` + 锐化 0.40，减少闪烁/更自然（约 25% 负载）
 - 功能开关与低负载说明：`功能开关与低负载说明.txt`
 - 开启效果优化：Feeder `preset=5`（2D/HUD 最佳预设）+ `work_upscale=1` 轻量 RCAS 锐化 `work_sharpness=0.35`
 
@@ -24,7 +25,8 @@
 - **AI 插帧**：AMD 用 AMDNR（按 `End` 呼出叠加层，Frame Generation 2x~6x）；NVIDIA 要 OptiScaler/游戏后端支持 DLSS-G 或 MFG 才可用，不保证植物大战僵尸能用；通用方案是自备 Lossless Scaling 开 LSFG。
 - **低负载配方**：`OptiScaler.ini` 的 `[DlssNr]` 默认 `Passes=1`、`WorkingScale=0.45`、`SpatialCompression=true`（80/90 布局）、`Transfer=1`、`FinishedPicture=false`、`DeferredDLSS=false`、`ResidualAcrossRR=false`；模型像素工作量约满配的 16%。`dlss5-feed.cfg` 保持 `work_resolution=100`、`work_upscale=1`、`work_sharpness=0.35`、`preset=5`。
 - **开启效果优化**：`preset=5` 是 2D/HUD 最佳 DLSS 预设（Feeder README 实测静态 14px 文字锐度 0.84→0.99，滚动文字误差 1.6→0.32）；`work_upscale=1` 在 100% 工作分辨率时只跑 RCAS 锐化；还嫌软把 `work_sharpness` 提到 0.5，想更自然在 OptiScaler 设 `Style=1`/`Intensity=0.9`；静止 UI 轻闪可加 `hold_strength=0.5`。
-- **四档预设**：`切换DLSS5负载预设.bat` 选 1 画质（0.67，约 45%）、2 均衡（0.50，约 25%）、3 低负载（0.45+压缩，约 16%，默认）、4 极致低负载（0.40+压缩，约 13%）。
+- **五档预设**：`切换DLSS5负载预设.bat` 选 1 画质（0.67，约 45%）、2 均衡（0.50，约 25%）、3 低负载（0.45+压缩，约 16%，默认）、4 极致低负载（0.40+压缩，约 13%）、5 稳定优先（0.50 无压缩 + hold 0.5 + Style 1/Intensity 0.9 + 锐化 0.40，约 25%，少闪烁）。
+- **插帧**：NVIDIA 40 系可在 NVIDIA App / Profile Inspector 给游戏开 Smooth Motion（DX11/DX12；Vulkan 如 Godot 重制版必须关掉），延迟通常比 Lossless Scaling 低；AMD 用 AMDNR Frame Generation。
 - **全部一起开**：建议只叠“DLSS 5 + 超分”或“DLSS 5 + 2x 插帧”，帧率锁 60；别在 RTX 4060 笔记本上三项全拉满。
 
 ## 使用方法
@@ -51,5 +53,5 @@
 ## 校验
 
 ```text
-29d06091efe3e5c8f56e34ec83c7dfc6279fe4c9e9fd3a8e405298be842f3f49  DLSS5_PvZ_MultiGPU_Kit_v1.3.0.zip
+4379d8fccfd6b59d947eadf0177c9eb1aa3f18e7493eb3c7eafb07b67af22970  DLSS5_PvZ_MultiGPU_Kit_v1.4.0.zip
 ```

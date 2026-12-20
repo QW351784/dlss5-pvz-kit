@@ -43,16 +43,21 @@ DLSS 5 植物大战僵尸改版工具：功能开关 / 调节 / 低负载说明
   （Feeder 不缩整帧，100% 时 work_upscale=1 只跑 RCAS 轻量锐化；preset=5 是 2D 文字/HUD 最清晰的 DLSS 预设：
     官方实测 2D 静态 14px 文本锐度从 0.84 提到 0.99，滚动文字误差从 1.6 降到 0.32）
 
-四档预设（安装目录里有“切换DLSS5负载预设.bat”，也可以手动改 OptiScaler.ini）：
+五档预设（安装目录里有“切换DLSS5负载预设.bat”，也可以手动改 OptiScaler.ini）：
 - 画质优先：WorkingScale=0.67，SpatialCompression=false（约 45%）
 - 均衡：    WorkingScale=0.50，SpatialCompression=false（约 25%）
 - 低负载：  WorkingScale=0.45，SpatialCompression=true（约 16%，默认）
 - 极致低负载：WorkingScale=0.40，SpatialCompression=true（约 13%，画面更软）
+- 稳定优先：WorkingScale=0.50，SpatialCompression=false，hold_strength=0.5，Style=1，Intensity=0.9，
+  work_sharpness=0.40（约 25%；少闪烁、观感自然，可用“稳定优先.bat”一键切）
 
 额外省显卡的招：
 - 游戏帧率锁 60（游戏内或 NVIDIA 控制面板/Max Frame Rate）；帧率越高，每秒跑的神经重绘越多。
 - 菜单/暂停界面按 Alt+C 关掉神经渲染；不玩的时候别把 DLSS 5 开着挂机。
 - 不要同时叠“超分 + 插帧 + DLSS 5”三件套；4060 笔记本建议最多两件。
+- NVIDIA 40 系插帧：在 NVIDIA App / Profile Inspector 给游戏开 Smooth Motion（DX11/DX12 可用，延迟通常低于
+  Lossless Scaling）；Vulkan 游戏（如 Godot 重制版）必须关 Smooth Motion，否则会和 Feeder 冲突。
+  这项是驱动功能，本包无法自动开关；AMD 用 AMDNR 的 Frame Generation。
 - 改完文件必须重启游戏；Alt+C 菜单里也能现场开关和调。
 
 

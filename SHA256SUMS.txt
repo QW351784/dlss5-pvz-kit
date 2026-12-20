@@ -1,1 +1,1 @@
-29d06091efe3e5c8f56e34ec83c7dfc6279fe4c9e9fd3a8e405298be842f3f49  DLSS5_PvZ_MultiGPU_Kit_v1.3.0.zip
+4379d8fccfd6b59d947eadf0177c9eb1aa3f18e7493eb3c7eafb07b67af22970  DLSS5_PvZ_MultiGPU_Kit_v1.4.0.zip

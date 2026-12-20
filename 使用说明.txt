@@ -17,7 +17,7 @@ DLSS 5 给植物大战僵尸改版——多显卡试验包
   dgVoodoo2 2.87.8、ReShade 头文件）
 - amd\：AMDNR-Launcher-0.3.5.144.exe 与校验文件（AMD 显卡独立方案）
 - tools\Magpie\：Magpie v0.13.0 便携版（免费开源 2D 画面放大/超分）
-- Apply-LowLoad.ps1 + 切换DLSS5负载预设.bat + 功能开关与低负载说明.txt：四档负载预设与各功能开关说明
+- Apply-LowLoad.ps1 + 切换DLSS5负载预设.bat + 稳定优先.bat + 功能开关与低负载说明.txt：五档负载预设与功能开关说明
 
 NVIDIA 显卡怎么用
 -----------------
