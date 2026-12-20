@@ -56,3 +56,9 @@
 ```text
 6f61b721d8d2923df0be6cc1c068717d3a3c444e15a2db43b42b09b723e1c199  DLSS5_PvZ_MultiGPU_Kit_v1.5.0.zip
 ```
+
+## v2.0.0-alpha 引擎桥接试验版（融合版 4.2）
+- 新增 `engine_bridge/`：BepInEx 6 IL2CPP 插件读取真实 Sprite 位移与排序层级 -> 共享内存 RGBA32F 引导纹理 -> `engine-bridge.addon64` 绑定 `ENGINE_GUIDE` -> `DLSS5_Feed.fx` 的 `DLSS5_MV_PROVIDER=6` 使用真运动矢量/分层深度。
+- 前置：先装 v1.5.0 主包；再拖入融合版 4.2 运行引擎桥接安装 bat。
+- 仅适配融合版 4.2（Unity 2022.3.62f1c1）；其他改版后续单独做。
+- 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.0.0-alpha.zip`（41MB）；SHA256 `7c6e020dec5b3f13d046a312f54fde32700ef04a66244025d7a3d3cfaf90ccc3`。
