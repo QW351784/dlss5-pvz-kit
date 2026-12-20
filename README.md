@@ -12,7 +12,8 @@
 - dgVoodoo2 2.87.8（32 位 / D3D9 改版路线）
 - AMD 显卡独立方案：`AMDNR-Launcher-0.3.5.144.exe`（RX 9000 / 7000，RX 6000 试验）
 - Magpie v0.13.0 便携版（免费 2D 画面放大）
-- 低负载自动预设：`Passes=1`、`WorkingScale=0.50`（约 25% 模型成本）、`work_resolution=100`
+- 低负载自动预设：`Passes=1`、`WorkingScale=0.45` + 外围压缩（约 16% 模型像素工作量）、`work_resolution=100`
+- 四档预设切换：`切换DLSS5负载预设.bat`（画质 0.67 / 均衡 0.50 / 低负载 0.45+压缩 / 极致 0.40+压缩）
 - 功能开关与低负载说明：`功能开关与低负载说明.txt`
 
 ## 功能开关与调节
@@ -20,7 +21,8 @@
 - **DLSS 5 神经渲染**：游戏内按 `Alt+C` 打开 Feeder 菜单开关；`dlss5-feed.cfg` 里 `enabled=1/0` 也能硬关。
 - **AI 超分 / 放大**：`Insert` 打开 OptiScaler 菜单选后端；2D 画面更推荐随包 Magpie（`Win+Shift+A` 开关，卡通/2D 选 Anime4K）。Lossless Scaling 为付费工具，本包不含。
 - **AI 插帧**：AMD 用 AMDNR（按 `End` 呼出叠加层，Frame Generation 2x~6x）；NVIDIA 要 OptiScaler/游戏后端支持 DLSS-G 或 MFG 才可用，不保证植物大战僵尸能用；通用方案是自备 Lossless Scaling 开 LSFG。
-- **低负载配方**：`OptiScaler.ini` 的 `[DlssNr]` 设 `Passes=1`、`WorkingScale=0.50`（模型耗时约 25%）；`dlss5-feed.cfg` 保持 `work_resolution=100`、`work_upscale=0`。更省可把 `WorkingScale` 降到 0.40，或开 `SpatialCompression=true`（再省约 10% GPU 时间）；代价是画面更软/边缘可能轻微闪烁。
+- **低负载配方**：`OptiScaler.ini` 的 `[DlssNr]` 默认 `Passes=1`、`WorkingScale=0.45`、`SpatialCompression=true`（80/90 布局）、`Transfer=1`、`FinishedPicture=false`、`DeferredDLSS=false`、`ResidualAcrossRR=false`；模型像素工作量约满配的 16%。`dlss5-feed.cfg` 保持 `work_resolution=100`、`work_upscale=0`。
+- **四档预设**：`切换DLSS5负载预设.bat` 选 1 画质（0.67，约 45%）、2 均衡（0.50，约 25%）、3 低负载（0.45+压缩，约 16%，默认）、4 极致低负载（0.40+压缩，约 13%）。
 - **全部一起开**：建议只叠“DLSS 5 + 超分”或“DLSS 5 + 2x 插帧”，帧率锁 60；别在 RTX 4060 笔记本上三项全拉满。
 
 ## 使用方法
@@ -47,5 +49,5 @@
 ## 校验
 
 ```text
-17119541614134cfa79c53b55e97fad93d765eb94f40bcf402f8c1838573c815  DLSS5_PvZ_MultiGPU_Kit_v1.1.0.zip
+e5c4e06e5c7cd2c4d8152182f376ce1ddbc30df7b7b3757991a157829379ffcb  DLSS5_PvZ_MultiGPU_Kit_v1.2.0.zip
 ```

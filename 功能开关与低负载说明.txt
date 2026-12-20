@@ -33,15 +33,26 @@ DLSS 5 植物大战僵尸改版工具：功能开关 / 调节 / 低负载说明
 
 二、3060 / 4060 这类显卡的低负载配方
 ------------------------------------
-本包一键安装脚本在安装完成后已自动写入：
-- OptiScaler.ini [DlssNr] Enabled=true / Passes=1 / WorkingScale=0.50
-  （模型按 50% 分辨率干活，耗时约降到 25%，画面仍由原生帧提供）
-- dlss5-feed.cfg enabled=1 / work_resolution=100 / work_upscale=0
-  （别在 Feeder 再缩一次整帧，保持清晰）
+本包一键安装脚本在安装完成后已自动写入【低负载】默认：
+- OptiScaler.ini [DlssNr]
+  Enabled=true / Passes=1 / UnlockPasses=false / WorkingScale=0.45
+  SpatialCompression=true / SpatialCenterX=80 / SpatialCenterY=80 / SpatialWorkX=90 / SpatialWorkY=90
+  Transfer=1 / FinishedPicture=false / DeferredDLSS=false / ResidualAcrossRR=false
+  （模型内部按 45% 分辨率跑，再对四周约 20% 区域做外围压缩；模型像素工作量约为满配的 16%）
+- dlss5-feed.cfg enabled=1 / mode=2 / work_resolution=100 / work_upscale=0
+  （Feeder 不缩整帧，画面仍由原生帧提供；只在神经模型内部降分辨率）
 
-想更省：把 WorkingScale 改成 0.40（约 16% 耗时），但细节会更软；还可以在 OptiScaler 的 [DlssNr] 打开 SpatialCompression=true（再省约 10% GPU 时间，边缘可能轻微闪烁）。
-想更清晰：WorkingScale 改回 0.67（约 45% 成本）或 0.85～1.0，代价大幅上升，4060 笔记本会风扇起飞。
-改完文件需要重启游戏；Alt+C 菜单里也能现场调。
+四档预设（安装目录里有“切换DLSS5负载预设.bat”，也可以手动改 OptiScaler.ini）：
+- 画质优先：WorkingScale=0.67，SpatialCompression=false（约 45%）
+- 均衡：    WorkingScale=0.50，SpatialCompression=false（约 25%）
+- 低负载：  WorkingScale=0.45，SpatialCompression=true（约 16%，默认）
+- 极致低负载：WorkingScale=0.40，SpatialCompression=true（约 13%，画面更软）
+
+额外省显卡的招：
+- 游戏帧率锁 60（游戏内或 NVIDIA 控制面板/Max Frame Rate）；帧率越高，每秒跑的神经重绘越多。
+- 菜单/暂停界面按 Alt+C 关掉神经渲染；不玩的时候别把 DLSS 5 开着挂机。
+- 不要同时叠“超分 + 插帧 + DLSS 5”三件套；4060 笔记本建议最多两件。
+- 改完文件必须重启游戏；Alt+C 菜单里也能现场开关和调。
 
 三、验证与排障
 --------------
