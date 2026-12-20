@@ -80,3 +80,12 @@
 - HUD alpha=0.5 写入 DLSS5_Hud，Restore 走专门 HUD 细节保护路径；
 - 保留 v2.1 的 alpha 剪影、逐像素旋转缩放矢量、相机背景矢量、层级深度与动态特效安全区。
 - 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.2.0-beta.zip`。
+
+
+## v2.3.0-beta 引擎桥接（进一步降显存）
+- 引导协议 v3：RG16F 运动矢量纹理 + R8 信息纹理（6-bit 深度 + 2-bit 状态），共 5 B/px；
+- 引导显存：1080p 10.4MB（RGBA16F 为 16.6MB，初版 RGBA32F 为 33.2MB）；4K 41.5MB；
+- 共享内存容量 4K 41.5MB；上传带宽再降 37.5%；
+- 保留静止帧零上传、32×32 脏块局部重绘、HUD Restore 标记与动态特效当前帧偏置；
+- ResolutionScale 设 0.5 可让引导显存再降至 1/4。
+- 资产：`DLSS5_PvZ_EngineBridge_Fusion_v2.3.0-beta.zip`。

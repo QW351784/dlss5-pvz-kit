@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace DLSS5EngineBridge
 {
-    [BepInPlugin(Guid, "DLSS5 Engine Bridge - PvZ Fusion", "2.2.0")]
+    [BepInPlugin(Guid, "DLSS5 Engine Bridge - PvZ Fusion", "2.3.0")]
     public class Plugin : BasePlugin
     {
         public const string Guid = "com.qw351784.dlss5.enginebridge.fusion";
@@ -31,7 +31,7 @@ namespace DLSS5EngineBridge
             MotionScale = Config.Bind("General", "MotionScale", 1.0f, "Multiplier for motion vector pixels (debug only).");
             ResolutionScale = Config.Bind("General", "ResolutionScale", 1.0f, "Guide buffer resolution scale vs screen (0.25-1.0). 1.0 = best edges; 0.5 cuts cost 4x.");
             AddComponent<GuideBehaviour>();
-            Log.LogInfo("DLSS5 Engine Bridge plugin loaded v2.2.0 (Unity 2022.3 IL2CPP, Fusion 4.2).");
+            Log.LogInfo("DLSS5 Engine Bridge plugin loaded v2.3.0 (Unity 2022.3 IL2CPP, Fusion 4.2).");
         }
     }
 
@@ -39,9 +39,9 @@ namespace DLSS5EngineBridge
     {
         private const string MapName = @"Local\QW351784_DLSS5_EngineGuide_v1";
         private const uint Magic = 0x51454731; // QEG1
-        private const uint Version = 2;        // v2: RGBA16F guide (half bandwidth/upload)
+        private const uint Version = 3;        // v3: RG16F motion + R8 info, 5 bytes/pixel
         private const int HeaderSize = 48;
-        private const int Bpp = 8;             // RGBA16F
+        private const int Bpp = 5;             // 4 bytes RG16F + 1 byte R8 info per pixel
         private const int MaxW = 3840, MaxH = 2160;
         private const int TileShift = 5;
         private const int TileSize = 1 << TileShift;
@@ -102,7 +102,8 @@ namespace DLSS5EngineBridge
             public float depth, alpha, mscale;
             public Vector2 centerMv;
             public int x0, y0, x1, y1;
-            public ulong packedConst;
+            public uint packedMv;
+            public byte infoByte;
         }
 
         private MemoryMappedFile _mmf;
@@ -141,7 +142,7 @@ namespace DLSS5EngineBridge
         private unsafe void EnsureMapping(int w, int h)
         {
             if (_ptr != null) { _w = w; _h = h; return; }
-            long total = HeaderSize + (long)MaxW * MaxH * Bpp;
+            long total = HeaderSize + (long)MaxW * MaxH * 4 + (long)MaxW * MaxH;
             _mmf = MemoryMappedFile.CreateOrOpen(MapName, total, MemoryMappedFileAccess.ReadWrite);
             _view = _mmf.CreateViewAccessor(0, total, MemoryMappedFileAccess.ReadWrite);
             byte* p = null;
@@ -154,7 +155,7 @@ namespace DLSS5EngineBridge
             hd->frame = 0; hd->producerPid = (uint)System.Diagnostics.Process.GetCurrentProcess().Id; hd->flags = 0;
             if (!_loggedAttach)
             {
-                Plugin.LogSource?.LogInfo($"Engine guide mapping ready (capacity 4K RGBA16F, v2.2): {w}x{h} @ {MapName}");
+                Plugin.LogSource?.LogInfo($"Engine guide mapping ready (capacity 4K RG16F+R8, v2.3): {w}x{h} @ {MapName}");
                 _loggedAttach = true;
             }
         }
@@ -199,9 +200,17 @@ namespace DLSS5EngineBridge
             return (ushort)(sign | h);
         }
 
-        private static ulong Pack4(float r, float g, float b, float a)
+        private static uint PackMV(float x, float y)
         {
-            return (ulong)F2H(r) | ((ulong)F2H(g) << 16) | ((ulong)F2H(b) << 32) | ((ulong)F2H(a) << 48);
+            return (uint)F2H(x) | ((uint)F2H(y) << 16);
+        }
+
+        // info byte: bits 7..2 = 6-bit reverse-Z depth (0..63), bits 1..0 = state
+        // state 0 = unknown/dynamic, 1 = HUD, 2 = trusted world/background.
+        private static byte PackInfo(float depth, int state)
+        {
+            int dq = Mathf.Clamp(Mathf.RoundToInt(depth * 63f), 0, 63);
+            return (byte)((dq << 2) | (state & 3));
         }
 
         private void LateUpdate()
@@ -412,7 +421,8 @@ namespace DLSS5EngineBridge
 
         private unsafe void WriteGuide(int sw, int sh, int w, int h)
         {
-            ulong* pix64 = (ulong*)(_ptr + HeaderSize);
+            uint* mvPix = (uint*)(_ptr + HeaderSize);
+            byte* infoPix = _ptr + HeaderSize + (long)w * h * 4;
             Camera cam = FindCamera();
             if (cam == null) return;
 
@@ -435,7 +445,9 @@ namespace DLSS5EngineBridge
                 bgMvY = prevCamHere.y - sh * 0.5f;
                 if (bgMvX * bgMvX + bgMvY * bgMvY > 250f * 250f) { bgMvX = 0; bgMvY = 0; }
             }
-            ulong basePacked = Pack4(bgMvX, bgMvY, 0.05f, 1.0f);
+            uint baseMv = PackMV(bgMvX, bgMvY);
+            byte baseInfo = PackInfo(0.05f, 2);
+            ulong baseInfoFill = baseInfo * 0x0101010101010101UL;
 
             float scaleX = w / (float)sw, scaleY = h / (float)sh;
             float invScaleX = 1f / scaleX, invScaleY = 1f / scaleY;
@@ -610,7 +622,8 @@ namespace DLSS5EngineBridge
                 e.depth = e.isUi ? 1f : Mathf.Clamp01(0.10f + 0.85f * ((e.key - minKey) / range));
                 float vx = e.isUi ? 0f : e.centerMv.x * mscale;
                 float vy = e.isUi ? 0f : e.centerMv.y * mscale;
-                e.packedConst = Pack4(vx, vy, e.depth, e.alpha);
+                e.packedMv = PackMV(vx, vy);
+                e.infoByte = PackInfo(e.depth, e.isUi ? 1 : 2);
             }
 
             // remove destroyed/disabled sprites: clear their old tiles
@@ -656,11 +669,21 @@ namespace DLSS5EngineBridge
                     int x0 = tx << TileShift, y0 = ty << TileShift;
                     int x1 = Math.Min(w, x0 + TileSize), y1 = Math.Min(h, y0 + TileSize);
 
-                    // base background
+                    // base background: RG16F motion plane + R8 info plane
                     for (int y = y0; y < y1; y++)
                     {
-                        ulong* row = pix64 + (long)y * w;
-                        for (int x = x0; x < x1; x++) row[x] = basePacked;
+                        uint* mvRow = mvPix + (long)y * w;
+                        for (int x = x0; x < x1; x++) mvRow[x] = baseMv;
+                        byte* infoRow = infoPix + (long)y * w + x0;
+                        int n = x1 - x0;
+                        int fx = 0;
+                        // align to 8 bytes then fill with ulong pattern
+                        while (fx < n && (((ulong)(infoRow + fx)) & 7UL) != 0UL) { infoRow[fx] = baseInfo; fx++; }
+                        ulong* info64 = (ulong*)(infoRow + fx);
+                        int n64 = (n - fx) >> 3;
+                        for (int k = 0; k < n64; k++) info64[k] = baseInfoFill;
+                        fx += n64 << 3;
+                        for (; fx < n; fx++) infoRow[fx] = baseInfo;
                     }
                     // sprites intersecting this tile, in sorted order
                     for (int i = 0; i < _entries.Count; i++)
@@ -670,9 +693,9 @@ namespace DLSS5EngineBridge
                         if (e.x1 <= x0 || e.x0 >= x1 || e.y1 <= y0 || e.y0 >= y1) continue;
                         int dx0 = Math.Max(x0, e.x0), dx1 = Math.Min(x1, e.x1);
                         int dy0 = Math.Max(y0, e.y0), dy1 = Math.Min(y1, e.y1);
-                        DrawSpriteRect(e, cam, pix64, w, dx0, dy0, dx1, dy1);
+                        DrawSpriteRect(e, cam, mvPix, infoPix, w, dx0, dy0, dx1, dy1);
                     }
-                    // dynamic effects overlay: untrusted alpha=0
+                    // dynamic effects overlay: unknown state, zero vector (HW depth fallback)
                     for (int i = 0; i < _effectRects.Count; i++)
                     {
                         RectI r = _effectRects[i];
@@ -681,8 +704,9 @@ namespace DLSS5EngineBridge
                         int dy0 = Math.Max(y0, r.y0), dy1 = Math.Min(y1, r.y1);
                         for (int y = dy0; y < dy1; y++)
                         {
-                            ulong* row = pix64 + (long)y * w;
-                            for (int x = dx0; x < dx1; x++) row[x] = 0UL;
+                            uint* mvRow = mvPix + (long)y * w;
+                            byte* infoRow = infoPix + (long)y * w;
+                            for (int x = dx0; x < dx1; x++) { mvRow[x] = 0u; infoRow[x] = 0; }
                         }
                     }
                 }
@@ -696,7 +720,7 @@ namespace DLSS5EngineBridge
             _hasPrevCam = true; _prevViewProj = curVp; _prevCamPos = cam.transform.position; _prevSw = sw; _prevSh = sh;
         }
 
-        private unsafe void DrawSpriteRect(Entry e, Camera cam, ulong* pix64, int w, int x0, int y0, int x1, int y1)
+        private unsafe void DrawSpriteRect(Entry e, Camera cam, uint* mvPix, byte* infoPix, int w, int x0, int y0, int x1, int y1)
         {
             bool flipX = e.flipX, flipY = e.flipY;
             if (e.mask != null)
@@ -722,14 +746,16 @@ namespace DLSS5EngineBridge
             bool camStatic = e.camStatic;
             float mscale = e.mscale;
             Matrix4x4 prevVp = _prevViewProj; int prevSw = _prevSw, prevSh = _prevSh;
-            ulong packedConst = e.packedConst;
+            uint packedMv = e.packedMv;
+            byte infoByte = e.infoByte;
 
             for (int y = y0; y < y1; y++)
             {
                 float syTop = (y + 0.5f) * invSy;
                 float syBottom = sh - syTop;
                 float fv = (syBottom - e.minSy) * invDh;
-                ulong* row = pix64 + (long)y * w;
+                uint* mvRow = mvPix + (long)y * w;
+                byte* infoRow = infoPix + (long)y * w;
                 for (int x = x0; x < x1; x++)
                 {
                     float sx = (x + 0.5f) * invSx;
@@ -749,7 +775,8 @@ namespace DLSS5EngineBridge
                     }
                     if (!perPixel)
                     {
-                        row[x] = packedConst;
+                        mvRow[x] = packedMv;
+                        infoRow[x] = infoByte;
                     }
                     else
                     {
@@ -767,7 +794,8 @@ namespace DLSS5EngineBridge
                         }
                         float mpx = psx - sx, mpy = psyTl - syTop;
                         if (mpx * mpx + mpy * mpy > 250f * 250f) { mpx = 0; mpy = 0; }
-                        row[x] = Pack4(mpx * mscale, mpy * mscale, e.depth, e.alpha);
+                        mvRow[x] = PackMV(mpx * mscale, mpy * mscale);
+                        infoRow[x] = infoByte;
                     }
                 }
             }

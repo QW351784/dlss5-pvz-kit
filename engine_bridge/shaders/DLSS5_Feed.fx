@@ -706,10 +706,23 @@ uniform int DEBUG_VIEW <
 texture DLSS5_MV    { Width = BUFFER_WIDTH; Height = BUFFER_HEIGHT; Format = RG16F; };
 texture DLSS5_Depth { Width = BUFFER_WIDTH; Height = BUFFER_HEIGHT; Format = R32F;  };
 #if DLSS5_MV_ENGINE
-// Bound each frame by engine-bridge.addon64 via runtime->update_texture_bindings("ENGINE_GUIDE", ...)
-// RGBA32F: RG = motion vector in screen pixels (prev - cur), B = reverse-Z layer depth, A = trust (0=HUD/unknown).
-texture texEngineGuide : ENGINE_GUIDE;
-sampler sEngineGuide { Texture = texEngineGuide; AddressU = Clamp; AddressV = Clamp; MipFilter = Point; MinFilter = Point; MagFilter = Point; };
+// Bound by engine-bridge.addon64:
+//   ENGINE_GUIDE_MV   RG16F: motion vector in screen pixels (prev - cur)
+//   ENGINE_GUIDE_INFO R8:    q = (depth6 << 2) | state; state 0=unknown, 1=HUD, 2=trusted world
+// 5 bytes/pixel total (vs 8 for RGBA16F and 16 for RGBA32F), saving guide texture VRAM.
+texture texEngineGuideMV : ENGINE_GUIDE_MV;
+texture texEngineGuideInfo : ENGINE_GUIDE_INFO;
+sampler sEngineGuideMV   { Texture = texEngineGuideMV;   AddressU = Clamp; AddressV = Clamp; MipFilter = Point; MinFilter = Point; MagFilter = Point; };
+sampler sEngineGuideInfo { Texture = texEngineGuideInfo; AddressU = Clamp; AddressV = Clamp; MipFilter = Point; MinFilter = Point; MagFilter = Point; };
+float4 EngineGuide(float2 uv)
+{
+    const float2 mv = tex2Dlod(sEngineGuideMV, float4(uv, 0.0, 0.0)).xy;
+    const float  q  = floor(tex2Dlod(sEngineGuideInfo, float4(uv, 0.0, 0.0)).r * 255.0 + 0.5);
+    const float  state = q - floor(q / 4.0) * 4.0;
+    const float  depth = floor(q / 4.0) / 63.0;
+    const float  alpha = state >= 1.5 ? 1.0 : (state >= 0.5 ? 0.5 : 0.0);
+    return float4(mv, depth, alpha);
+}
 #endif
 texture DLSS5_Mask  { Width = BUFFER_WIDTH; Height = BUFFER_HEIGHT; Format = R8;    };
 sampler sDLSS5_MV    { Texture = DLSS5_MV;    MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
@@ -969,7 +982,7 @@ float2 ProviderMV(float2 uv)
     return tex2Dlod(sDLSS5_ProviderMV, c).xy * BUFFER_PIXEL_SIZE;
 #elif DLSS5_MV_ENGINE
     {
-        const float4 eg = tex2Dlod(sEngineGuide, c);
+        const float4 eg = EngineGuide(uv);
         // A >= 0.75: engine ground truth (world sprites + static background). UI (0.5) and
         // unknown/dynamic effects (0.0) return zero vector and are masked to current colour.
         return eg.a >= 0.75 ? eg.xy * BUFFER_PIXEL_SIZE : float2(0.0, 0.0);
@@ -1063,7 +1076,7 @@ float RawDepth(float2 uv)
 #if DLSS5_MV_ENGINE
     // Engine-supplied reverse-Z layer depth (near=1, far=0) for trusted/UI layers; unknown
     // (alpha < 0.25) and dynamic-effect pixels fall back to raw hardware depth.
-    const float4 eg = tex2Dlod(sEngineGuide, float4(uv, 0.0, 0.0));
+    const float4 eg = EngineGuide(uv);
     return eg.a >= 0.25 ? eg.b : RawDepthHW(uv);
 #else
     return RawDepthHW(uv);
@@ -3293,7 +3306,7 @@ void PS_MotionVectors(float4 vpos : SV_Position, float2 uv : TEXCOORD,
         // Engine ground truth: skip optical-flow validation/refinement on trusted world pixels.
         // A=1 world (true MV + layer depth); A=0.5 HUD -> zero MV, full bias-current-colour;
         // A=0 dynamic/unknown (particles, trails) -> zero MV, full bias-current-colour, HW depth.
-        const float4 eg = tex2Dlod(sEngineGuide, float4(uv, 0.0, 0.0));
+        const float4 eg = EngineGuide(uv);
         const bool trusted = eg.a >= 0.75;
         mv = trusted ? eg.xy * BUFFER_PIXEL_SIZE : float2(0.0, 0.0);
         distrust = trusted ? 0.0 : 1.0;
